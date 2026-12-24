@@ -9,26 +9,113 @@ const root=document.querySelector('#app'),dialog=document.querySelector('#dialog
 const statusNames={active:'進行中',paused:'一時停止',graduated:'卒業',ended:'終了'};
 const typeNames={check:'チェック',number:'数値',text:'テキスト'};
 const templates=[{name:'本を1ページ読む',category:'読書',type:'check',description:'本を1ページ読む'},{name:'3分だけ体を動かす',category:'運動',type:'number',unit:'分',targetValue:3,description:'3分以上体を動かす'},{name:'疑問を1つ調べる',category:'知識',type:'text',outputRequired:true,description:'気になったことを調べ、一言残す'}];
-function notify(msg){clearTimeout(noticeTimer);document.querySelector('#notice').textContent=msg;noticeTimer=setTimeout(()=>document.querySelector('#notice').textContent='',5000);}
+function notify(msg){clearTimeout(noticeTimer);document.querySelector('#notice').textContent=msg;noticeTimer=setTimeout(()=>document.querySelector('#notice').textContent='',2300);}
 function errorBox(parent,error){let box=parent.querySelector('.error');if(!box){box=h('p',{class:'error',role:'alert'});parent.prepend(box);}box.textContent=error.message||String(error);}
 async function commit(fn,message){if(busy)throw new Error('保存中です。少し待ってから再試行してください。');busy=true;try{const next=structuredClone(state);fn(next);next.meta.updatedAt=new Date().toISOString();const rev=await writeDB(next,revision);state=next;revision=rev;render();if(message)notify(message);}finally{busy=false;}}
 async function act(fn,msg){try{await commit(fn,msg);}catch(e){notify(e.message);}}
 function go(next){page=next;render();window.scrollTo(0,0);document.querySelector('main h1')?.focus();}
 function showDialog(title,...nodes){dialog.replaceChildren(h('div',{class:'dialoghead'},h('h2',{id:'dialog-title'},title),button('閉じる',()=>dialog.close())),h('p',{class:'dialog-index'},`成長指数 ${formatGrowth(growth(state.records))}`),...nodes);dialog.setAttribute('aria-labelledby','dialog-title');if(!dialog.open)dialog.showModal();}
 function confirmAction(title,message,fn,label='実行する'){const error=h('p',{class:'error',role:'alert'});showDialog(title,h('p',{},message),error,button(label,async e=>{const control=e.currentTarget;control.disabled=true;try{await fn();dialog.close();}catch(err){error.textContent=err.message;control.disabled=false;}},'primary'));}
+const icon=(d,size=22)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+const nav=['ホーム','成長','成果','目標'],paths=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M3 19L10 11L14 14L21 5M15 5H21V11','M3 5Q8 3 12 6Q16 3 21 5V20Q16 18 12 21Q8 18 3 20ZM12 6V21','M5 22V3M5 4Q10 1 14 4T21 4V14Q17 17 13 14T5 14'];
+const sprites=[
+['................','...kkkkkkkkkk...','..krrrrrrrrrrk..','.krrppppppprrk..','.krpwwwwwwprrk..','.krrppppppprrk..','.krrrrrrrrrrrk..','.krrrrrrrrrrrk..','.krrrrrrrrrrrk..','.krrrrrrrrrrrk..','.krkkkkkkkkkkk..','.kkwwwwwwwwwkk..','.kwwwwwwbbwwkk..','.krrrrrrbbrrrk..','..kkkkkkbbkkk...','........bb......'],
+['................','....kkkkkkkkkk..','...kbbbbbbbbbbk.','..kkkkkkkkkkkbk.','.kyyyyyyyyyykbk.','.kyyyywwyyyykbk.','.kyyywyywyyykbk.','.kyywyyyywyykbk.','.kyywwwwwwyykbk.','.kyywyyyywyykbk.','.kyywyyyywyykk..','.kyyyyyyyyyyk...','..kkkkkkkkkk....','................','................','................'],
+['................','................','................','...kk......kk...','..kbbk....kbbk..','.kpbwk....kwbpk.','kkpbwkkkkkkwbpkk','kwpbwsssssswbpwk','kspbwwwwwwwwbpsk','kkpbwkkkkkkwbpkk','.kpbwk....kwbpk.','..kbbk....kbbk..','...kk......kk...','................','................','................'],
+['.......y........','....kkkkkk...y..','...kyyyyyyk.....','..kywwyyyyyk....','..kywyyyyyyk....','y.kyyyyyyyyk..y.','..kyyyyyyyyk....','...kyywwyyk.....','....kywwyk......','....kywwyk......','....kkkkkk......','....kssssk......','....kwwwwk......','.....kssk.......','......kk........','................']];
+function sprite(i){let colors={k:'#10172b',w:'#fff9df',r:'#e84b48',p:'#ff9c76',b:'#49adff',y:'#ffc737',s:'#92aacf'};return '<svg class="art" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">'+sprites[i].map((r,y)=>[...r].map((v,x)=>v==='.'?'':'<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+colors[v]+'"/>').join('')).join('')+'</svg>'}
+function landscape(){
+let s='<svg class="scene" viewBox="0 0 128 116" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"><defs><linearGradient id="qhsky" x2="0" y2="1"><stop stop-color="#0a2533"/><stop offset=".5" stop-color="#216574"/><stop offset=".74" stop-color="#ffbe77"/><stop offset="1" stop-color="#194f47"/></linearGradient></defs><path fill="url(#qhsky)" d="M0 0H128V116H0Z"/>';
+const rect=(x,y,w,h,c)=>s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
+for(let i=0;i<34;i++)rect(i*37%128,16+i*17%52,i%4?.55:1,.65,'#fff8c8');
+for(let i=0;i<11;i++){let w=Math.round(Math.sqrt(121-(i*2-10)**2));rect(64-w,69+i*2,2*w,2,'#fff1ad')}
+for(let [x,y] of [[3,62],[87,68],[31,75],[106,53]]){rect(x,y,21,1,'#f9cf9e');rect(x+6,y-2,9,2,'#ffdfab')}
+for(let j=0;j<3;j++)for(let x=0;x<128;x+=3){let y=Math.round(78+j*8+Math.sin(x*.12+j*4)*5+Math.cos(x*.25)*2+Math.min(x,128-x)*.14);rect(x,y,3,116-y,['#507e79','#276362','#123e3c'][j])}
+for(let x of [1,9,19,28,38,90,101,109,119,127]){let h=13+(Math.abs(x-64)-20)*.62;let y=Math.round(102-h);rect(x-1,y,3,110-y,'#0d302e');for(let n=0;n<6;n++)rect(x-1-n,y+n*4,3+n*2,5,n%2?'#123b32':'#195342')}
+for(let x=0;x<128;x+=5){let y=100+Math.round(3*Math.sin(x/8));rect(x,y,5,20,'#0c2423');rect(x,y,5,2,'#5eaa50');rect(x,y+2,5,2,'#307040')}
+for(let [x,y,w,h,c] of [[48,90,28,11,'#512f26'],[50,91,24,9,'#a86138'],[55,93,5,8,'#40292a'],[65,92,6,5,'#ffdf68'],[68,92,1,5,'#b26031'],[70,78,3,8,'#563c39'],[71,74,3,2,'#ffe6b5'],[74,71,4,2,'#ffe6b5']])rect(x,y,w,h,c);
+for(let i=0;i<6;i++){rect(45+2*i,89-2*i,34-4*i,2,'#743831');rect(45+2*i,88-2*i,34-4*i,1,'#f18a4d')}
+return s+'</svg>'}
+
+// Only locally constructed artwork passes through this parser.
+function drawing(svg){
+ const doc=new DOMParser().parseFromString(svg.replace("<svg ","<svg xmlns='http://www.w3.org/2000/svg' "),'image/svg+xml');
+ return document.importNode(doc.documentElement,true);
+}
+function taskArt(c){
+ if(c.category==='運動'||/運動|筋トレ|腕立|歩く|走る/.test(c.name))return 2;
+ if(c.category==='読書'||/読書|本を/.test(c.name))return 0;
+ if(c.category==='学習'||/英語|英単語/.test(c.name))return 1;
+ return 3;
+}
+function decorate(shell,index,header){
+ const settings=header.querySelector('.brand button');
+ settings.setAttribute('aria-label','設定');
+ settings.replaceChildren(drawing(icon('M10 2H14L15 5L18 6L21 5L23 9L20 12L23 15L21 19L18 18L15 19L14 22H10L9 19L6 18L3 19L1 15L4 12L1 9L3 5L6 6L9 5ZM16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12')));
+ header.querySelector('.brand span').replaceChildren(h('b',{},'1%'),' CHALLENGE');
+ shell.querySelectorAll('.tabs button').forEach((b,i)=>{
+  b.setAttribute('aria-label',b.textContent);
+  b.replaceChildren(drawing(icon(paths[i])),h('span',{},nav[i]));
+ });
+ if(page!=='home')return;
+ shell.classList.add('forest');
+ const n=achievedDates(state.records).length;
+ header.prepend(drawing(landscape()));
+ const strong=index.querySelector('strong');
+ if(strong.textContent.length>8)strong.style.fontSize='clamp(32px,12vw,64px)';
+ strong.replaceChildren(strong.textContent.replace('%',''),h('small',{},'%'));
+ header.append(h('div',{class:'days'},'累計 '+n+' 日達成　·　'+(daysBetween(state.meta.startDate,day)+1)+'日目'));
+}
 function render(){document.documentElement.dataset.theme=state.meta.theme;if(!state.meta.onboarded){renderWelcome();return;}
  const index=button('',()=>go('growth'),'index'+(page==='home'?' home-index':''),{'aria-label':`成長指数 ${formatGrowth(growth(state.records))}。成長画面を開く`});index.append(h('span',{},'成長指数'),h('strong',{},formatGrowth(growth(state.records))));
  const header=h('header',{class:'header'},h('div',{class:'brand'},h('span',{},'1% CHALLENGE'),button('設定',()=>go('settings'))),index);
  const main=h('main',{},h('h1',{tabindex:'-1'},{home:'今日の小さな一歩',growth:'積み重ねを見る',collection:'コレクション',goals:'目標',settings:'設定'}[page]));
  ({home:renderHome,growth:renderGrowth,collection:renderCollection,goals:renderGoals,settings:renderSettings}[page])(main);
  root.replaceChildren(h('div',{class:'shell'},header,main,h('nav',{class:'tabs','aria-label':'メインメニュー'},[['home','ホーム'],['growth','成長'],['collection','コレクション'],['goals','目標']].map(([key,label])=>button(label,()=>go(key),'',{'aria-current':page===key?'page':null})))));
+ decorate(root.firstElementChild,index,header);
 }
 function renderWelcome(){root.replaceChildren(h('main',{class:'onboarding'},h('p',{class:'eyebrow'},'1% CHALLENGE'),h('h1',{class:'hero'},'小さな一歩を、\n自分のペースで。'),h('p',{},'1日に1つできたら、成長指数が1%増えます。休んでも減りません。いつでも再開できます。'),card(h('p',{},'成長指数は努力を見える形にした象徴的な数値です。能力を測ったり、採点したりするものではありません。'),h('p',{class:'muted'},'記録はこの端末のブラウザに保存されます。データ消去や端末故障に備えてバックアップしてください。個人情報や日記は無理に共有しないでください。')),h('h2',{},'最初の目標を1つ選ぶ'),...templates.map(t=>card(h('h3',{},t.name),button('この目標で始める',()=>editChallenge(null,t),'primary'))),button('自分で目標を作る',()=>editChallenge())));}
-function renderHome(main){const dates=achievedDates(state.records),done=state.records.filter(r=>r.localDate===day&&r.completed),active=state.challenges.filter(c=>c.status==='active');
- main.append(h('p',{class:'muted'},day),card(h('div',{class:'grid'},h('div',{},h('div',{class:'metric'},`${dates.length} 日`),h('small',{},'累計達成日数')),h('div',{},h('div',{class:'metric'},`${daysBetween(state.meta.startDate,day)+1} 日目`),h('small',{},'365暦日が目安・その後も続けられます'))),h('p',{class:done.length?'badge success':'muted'},done.length?'今日の1%を達成。自分の一歩を大切に。':'今日はどんな一歩にしますか。休む日があっても大丈夫。')));
- if(!active.length)main.append(card(h('p',{},'進行中の目標はありません。小さな目標を1つ選んでみましょう。'),button('目標を追加',()=>editChallenge(),'primary')));
- for(const c of active){const r=state.records.find(r=>r.challengeId===c.id&&r.localDate===day);main.append(card(h('div',{class:'row between'},h('h2',{},c.name),h('span',{class:'badge'},r?(r.completed?'達成・保存済み':'実績を保存済み'):(c.scheduleDays.includes(weekday(day))?'今日の予定':'今日は予定なし・記録もできます'))),h('p',{class:'muted'},c.description||typeNames[c.type]),c.cue?h('p',{class:'muted'},`きっかけ：${c.cue}`):null,h('div',{class:'actions'},button(r?'記録を編集':'今日の記録',()=>{if(!r&&c.type==='check'&&!c.outputRequired)act(s=>saveRecord(s,{challengeId:c.id,localDate:day,confirmed:true,numericValue:null,text:'',title:''},day),done.length?'この目標も達成しました。':'今日の1%を達成しました。');else editRecord(c,day,r);},'primary'),r?button('取消',()=>cancelRecord(r)):null)));}
- main.append(button('過去の日付を記録・訂正',()=>dayRecords(day)));
+async function recordStep(input){
+ const previous=state.records.find(r=>input.originalId?r.id===input.originalId:r.challengeId===input.challengeId&&r.localDate===input.localDate);
+ const first=!state.records.some(r=>r.localDate===day&&r.completed);
+ let result;
+ await commit(s=>{result=saveRecord(s,input,day)});
+ if(result.localDate!==day||!result.completed||previous?.completed){
+  notify('記録を保存しました。');return;
+ }
+ const n=achievedDates(state.records).length;
+ notify(first?'今日の1%を達成！'+([7,30,100,365].includes(n)?' 累計'+n+'日！':''):'この目標も達成しました！');
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const target=first?root.querySelector('.index strong'):Array.from(root.querySelectorAll('.quest')).find(t=>t.dataset.id===result.challengeId);
+ if(!target)return;
+ target.classList.add('shine');
+ for(let i=0;i<16;i++){
+  const dot=h('span',{class:'spark','aria-hidden':'true'});
+  target.append(dot);
+  dot.style.background=['#ffe379','#b4fa82','#fff'][i%3];
+  dot.animate([{transform:'translate(0,0)'},{transform:'translate('+Math.cos(i*2.4)*122+'px,'+Math.sin(i*2.4)*68+'px)',opacity:0}],{duration:660,easing:'ease-out'}).onfinish=()=>dot.remove();
+ }
+}
+function renderHome(main){
+ const active=state.challenges.filter(c=>c.status==='active');
+ const rows=new Map(state.records.filter(r=>r.localDate===day).map(r=>[r.challengeId,r]));
+ const count=active.filter(c=>rows.get(c.id)?.completed).length;
+ main.querySelector('h1').replaceChildren('今日のチャレンジ',h('span',{},count+' / '+active.length));
+ if(!active.length)main.append(card(h('p',{},'進行中の目標はありません。'),button('目標を追加',()=>editChallenge(),'primary')));
+ for(const c of active){
+  const r=rows.get(c.id),snap=r?.challengeSnapshot||c;
+  const details=[snap.type==='number'?(r?r.numericValue+' / ':'')+snap.targetValue+snap.unit:'',
+   snap.description!==c.name?snap.description:'',c.cue,!c.scheduleDays.includes(weekday(day))?'予定外':'',r&&!r.completed?'実績を保存済み':''].filter(Boolean);
+  const action=button('',async()=>{
+   if(r||c.type!=='check'||c.outputRequired){editRecord(c,day,r);return}
+   try{await recordStep({challengeId:c.id,localDate:day,confirmed:true,numericValue:null,text:'',title:''})}
+   catch(e){notify(e.message)}
+  },'quest-action',{'aria-label':r?'記録を編集':'今日の記録','aria-describedby':'goal-'+active.indexOf(c)});
+  const title=h('h2',{id:'goal-'+active.indexOf(c)},c.name,r?.completed?h('span',{class:'sr'},' 達成済み'):null);
+  action.append(h('span',{class:'tick','aria-hidden':'true'},r?.completed?'✓':r?'…':''));
+  main.append(h('section',{class:'card quest'+(r?.completed?' cleared':''),'data-id':c.id},
+   drawing(sprite(taskArt(c))),h('div',{},title,details.length?h('small',{},details.join(' · ')):null),action));
+ }
 }
 function editChallenge(existing=null,template={}) {
  const c=existing||{name:'',category:'学習',description:'',type:'check',targetValue:1,unit:'',outputRequired:false,scheduleDays:[0,1,2,3,4,5,6],cue:'',...template};
@@ -47,11 +134,11 @@ function editRecord(c,date=day,record=null){const snap=record?.challengeSnapshot
  if(snap.type==='text')form.append(field('タイトル（任意）','title','text',record?.title||'',{maxlength:300}));
  form.append(field(`${snap.type==='text'?'本文':'成果メモ'}（${snap.outputRequired?'必須・短い一言でOK':'任意'}）`,'text','textarea',record?.text||'',{required:snap.outputRequired?'required':null,maxlength:100000}),h('p',{class:'muted'},'記録は自己申告です。内容の質や量を採点しません。'),h('p',{class:'error',role:'alert'}),h('button',{type:'submit',class:'primary'},'記録を保存'));
  if(record)form.append(button('この記録を取消',()=>cancelRecord(record)));
- form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await commit(s=>saveRecord(s,{challengeId:c.id,originalId:record?.id,localDate:f.get('localDate'),confirmed:f.has('confirmed'),numericValue:snap.type==='number'?Number(f.get('numericValue')):null,text:f.get('text'),title:f.get('title')||''},day),'記録を保存しました。');dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});showDialog(record?'記録を編集':'一歩を記録',form);
+ form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await recordStep({challengeId:c.id,originalId:record?.id,localDate:f.get('localDate'),confirmed:f.has('confirmed'),numericValue:snap.type==='number'?Number(f.get('numericValue')):null,text:f.get('text'),title:f.get('title')||''});dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});showDialog(record?'記録を編集':'一歩を記録',form);
 }
 function cancelRecord(r){confirmAction('記録を取り消す','この記録を削除します。この日の最後の達成記録なら、成長指数も再計算されます。訂正であり、罰ではありません。',()=>commit(s=>removeRecord(s,r.id),'記録を取り消しました。'),'取り消す');}
 function dayRecords(date){const picker=field('日付を選ぶ','selectedDate','date',date,{min:state.meta.startDate,max:day});picker.querySelector('input').addEventListener('change',e=>{if(e.target.checkValidity()&&e.target.value)dayRecords(e.target.value);});const rows=[];for(const c of state.challenges){const r=state.records.find(r=>r.challengeId===c.id&&r.localDate===date);if(r||allowedDate(state,c,date,day)){rows.push(card(h('h3',{},r?.challengeSnapshot.name||c.name),h('p',{},r?(r.completed?'達成・保存済み':'実績を保存済み'):'記録なし'),button(r?'記録を編集':'記録を追加',()=>editRecord(c,date,r),'primary')));}}showDialog('日別の記録',picker,...(rows.length?rows:[h('p',{class:'empty'},'この日に活動中の目標はありません。')]));}
-function renderGrowth(main){const dates=achievedDates(state.records),data=series(state.records,state.meta.startDate,day);main.append(h('p',{class:'muted'},'成長指数は象徴的な指数です。実際の能力を測定・採点するものではありません。'));
+function renderGrowth(main){const dates=achievedDates(state.records),data=series(state.records,state.meta.startDate,day);main.append(h('p',{class:'muted'},'365暦日が目安です。その後も続けられます。'),h('p',{class:'muted'},'成長指数は象徴的な指数です。実際の能力を測定・採点するものではありません。'));
  const plot=card(h('h2',{},'実績の推移'),h('p',{class:'muted'},`${state.meta.startDate} 〜 ${day} ／ ${dates.length}達成日`));const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 180');svg.setAttribute('class','chart');svg.setAttribute('role','img');svg.setAttribute('aria-label',`成長指数の推移。開始100%、現在${formatGrowth(growth(state.records))}。未達成日は横ばい。`);
  const values=[100,...data.map(x=>x.value)],max=Math.max(101,...values);const line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',values.map((v,i)=>`${10+i/(values.length-1)*580},${165-(v-100)/(max-100)*150}`).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','var(--accent)');line.setAttribute('stroke-width','3');svg.append(line);plot.append(svg,h('p',{class:'muted'},`100.00% → ${formatGrowth(growth(state.records))}・休んだ日は水平です。`));main.append(plot,card(h('h2',{},'達成日の節目'),h('div',{class:'milestones'},[7,30,100,365].map(n=>h('span',{class:dates.length>=n?'reached':''},`${dates.length>=n?'✓ ':''}${n}日`))),h('p',{class:'muted'},`開始から${daysBetween(state.meta.startDate,day)+1}暦日。達成日数とは別の目安です。`)));
  const cal=card(h('div',{class:'row between'},button('前月',()=>{month=addDays(month+'-01',-1).slice(0,7);render();},'',{disabled:month<=state.meta.startDate.slice(0,7)}),h('h2',{},month),button('翌月',()=>{const d=new Date(month+'-01T12:00:00');d.setMonth(d.getMonth()+1);month=today(d).slice(0,7);render();},'',{disabled:month>=day.slice(0,7)})));
@@ -68,10 +155,10 @@ function renderGoals(main){main.append(h('p',{class:'muted'},`進行中 ${state.
 function downloadBackup(){const blob=new Blob([exportBackup(state)],{type:'application/json'}),url=URL.createObjectURL(blob),a=h('a',{href:url,download:`1-percent-backup-${day}.json`});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('バックアップファイルの保存先を確認してください。');}
 function renderSettings(main){const theme=select('テーマ','theme',[['dark','ダーク'],['light','ライト']],state.meta.theme);theme.addEventListener('change',e=>act(s=>{s.meta.theme=e.target.value;},'テーマを保存しました。'));main.append(card(theme),card(h('h2',{},'ホーム画面に追加'),h('p',{},'iPhone：SafariでHTTPSの公開URLを開き、共有メニューから「ホーム画面に追加」を選びます。「ウェブアプリとして開く」がある場合はオンにして追加します。'),h('p',{},'Android：ChromeでHTTPSの公開URLを開き、メニューから「アプリをインストール」または「ホーム画面に追加」を選びます。'),h('p',{class:'muted'},'最初の読み込みにはネット接続が必要です。以後はオフラインで起動・記録できます。OSの動的ウィジェットではありません。指数はアプリを開くと確認できます。')));
  const file=h('input',{type:'file',id:'backupFile',accept:'.json,application/json'});file.addEventListener('change',async()=>{const f=file.files[0];if(!f)return;try{if(f.size>20*1024*1024)throw new Error('バックアップは20MB以下にしてください。');const imported=parseBackup(await f.text(),day);showDialog('バックアップを復元',h('p',{},`目標 ${imported.challenges.length}件、記録 ${imported.records.length}件、活動期間 ${imported.periods.length}件。現在のデータをすべて置き換えます。マージや自動同期は行いません。`),h('p',{},'先に現在のバックアップを保存してください。'),button('現在のバックアップを保存',downloadBackup),h('p',{class:'error',role:'alert'}),button('全置換して復元',async()=>{try{await commit(s=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,imported);},'復元しました。');month=day.slice(0,7);dialog.close();}catch(e){errorBox(dialog,e);}},'primary'));}catch(e){notify(e.message);}finally{file.value='';}});
- main.append(card(h('h2',{},'データのバックアップ・復元'),h('p',{},'データはこの端末内に保存され、外部へ自動送信されません。ブラウザのデータ消去や端末故障で失われる場合があります。機種変更はJSONファイルで移行してください。'),h('p',{class:'muted'},'バックアップには個人の文章が含まれます。自分の端末や信頼できる保存先で管理し、個人情報や日記を不用意に共有しないでください。'),button('バックアップを保存',downloadBackup,'primary'),h('label',{for:'backupFile'},'JSONバックアップを選択して復元'),file),card(h('h2',{},'成長指数について'),h('p',{},'100 × 1.01の達成日数乗。1日に何件達成しても加算は1回です。休息による減算はありません。取消・日付訂正では記録から再計算します。能力の測定値ではありません。')),card(h('h2',{},'データ初期化'),button('すべてのデータを初期化',()=>{const input=field('確認のため「初期化」と入力','resetConfirm');showDialog('初期化の再確認',h('p',{},'全目標・全記録・設定を削除します。元に戻せません。先にバックアップを保存してください。'),button('バックアップを保存',downloadBackup),input,h('p',{class:'error',role:'alert'}),button('データを削除して初期化',async()=>{if(input.querySelector('input').value!=='初期化'){errorBox(dialog,new Error('「初期化」と入力してください。'));return;}try{await commit(s=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,freshState(day));},'初期化しました。');page='home';dialog.close();render();}catch(e){errorBox(dialog,e);}}));})),h('p',{class:'muted'},'1% CHALLENGE v0.1.0 ／ データ形式 v1'),h('p',{class:'muted',id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'));
+ main.append(card(h('h2',{},'データのバックアップ・復元'),h('p',{},'データはこの端末内に保存され、外部へ自動送信されません。ブラウザのデータ消去や端末故障で失われる場合があります。機種変更はJSONファイルで移行してください。'),h('p',{class:'muted'},'バックアップには個人の文章が含まれます。自分の端末や信頼できる保存先で管理し、個人情報や日記を不用意に共有しないでください。'),button('バックアップを保存',downloadBackup,'primary'),h('label',{for:'backupFile'},'JSONバックアップを選択して復元'),file),card(h('h2',{},'成長指数について'),h('p',{},'100 × 1.01の達成日数乗。1日に何件達成しても加算は1回です。休息による減算はありません。取消・日付訂正では記録から再計算します。能力の測定値ではありません。')),card(h('h2',{},'データ初期化'),button('すべてのデータを初期化',()=>{const input=field('確認のため「初期化」と入力','resetConfirm');showDialog('初期化の再確認',h('p',{},'全目標・全記録・設定を削除します。元に戻せません。先にバックアップを保存してください。'),button('バックアップを保存',downloadBackup),input,h('p',{class:'error',role:'alert'}),button('データを削除して初期化',async()=>{if(input.querySelector('input').value!=='初期化'){errorBox(dialog,new Error('「初期化」と入力してください。'));return;}try{await commit(s=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,freshState(day));},'初期化しました。');page='home';dialog.close();render();}catch(e){errorBox(dialog,e);}}));})),h('p',{class:'muted'},'1% CHALLENGE v0.2.0 ／ データ形式 v1'),h('p',{class:'muted',id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'));
 }
 function refreshDay(){const current=today();if(current!==day){day=current;month=day.slice(0,7);if(state)render();if(dialog.open){dialog.querySelectorAll('input[type=date]').forEach(el=>el.max=day);notify('日付が変わりました。記録日を確認してください。');}}}
 async function start(){try{const saved=await readDB();if(saved){state=validateBackup(saved);revision=saved.revision||0;}else state=freshState();render();}catch(e){root.replaceChildren(h('main',{class:'onboarding'},h('h1',{},'データを読み込めませんでした'),h('p',{},e.message),h('p',{},'データは削除していません。端末の日付・ブラウザ設定を確認してください。'),button('再試行',start,'primary')));}}
-window.addEventListener('focus',refreshDay);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay();});setInterval(refreshDay,15000);
+window.addEventListener('focus',refreshDay);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay();});setInterval(refreshDay,12300);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)notify('更新を準備しました。入力を保存し、すべてのアプリのタブを閉じて開き直すと反映されます。');});});navigator.serviceWorker.addEventListener('controllerchange',()=>{const el=document.querySelector('#offlineStatus');if(el)el.textContent='オフライン対応が有効です。';});}).catch(()=>notify('オフラインの準備ができませんでした。HTTPSまたはlocalhostで起動してください。'));
 await start();
