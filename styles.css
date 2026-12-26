@@ -57,3 +57,18 @@ body:has(.forest){background:#0c2423}
 .result-stats span{font-size:.8rem;margin-left:3px}
 .result-bottom{border-top:1px solid var(--line);font-size:.9rem}
 .result-open{margin-left:auto;flex:none;border:0;gap:3px;padding:8px 0 8px 5px}
+dialog:has(.goal-entry,.goal-methods){max-width:430px}
+.goal-methods{display:grid;gap:12px}
+.goal-methods p{margin:0}
+.goal-methods button{display:grid;grid-template-columns:24px 1fr 16px;gap:12px;text-align:left;align-items:center;background:var(--card);padding:16px 12px;font-weight:650}
+.goal-methods svg:first-child{color:var(--accent)}
+.goal-methods small{display:block;font-weight:400;margin-top:4px}
+.goal-numbers:not([hidden]){display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
+.goal-entry details{border-bottom:1px solid var(--line)}
+.goal-entry details:first-of-type{margin-top:16px}
+.goal-entry summary{cursor:pointer;padding:14px 0}
+.goal-entry details[open]{padding-bottom:14px}
+.goal-entry .muted{text-align:center;font-size:.88rem;margin-top:18px}
+.goal-entry button{width:100%;font-weight:600}
+.goal-entry .choose-again{border:0;color:var(--accent);margin-top:6px}
+.goal-entry fieldset{min-width:0}
