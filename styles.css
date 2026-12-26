@@ -103,3 +103,26 @@ dialog:has(.goal-entry,.goal-methods){max-width:430px}
 @keyframes finale-sky{0%,100%{opacity:0}12%,85%{opacity:1}}
 @keyframes finale-greeting{0%,50%{opacity:0;transform:translateY(15px)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.daily-finale,.daily-finale>div{animation:none}}
+
+body:has(.milestone[open]){overflow:hidden}
+.milestone::backdrop{background:#080d13}
+dialog.milestone{container-type:inline-size;width:min(100%,max(320px,53dvh),430px);max-width:100%;height:100dvh;max-height:100dvh;padding:0;border:0;border-radius:0;overscroll-behavior:contain;background:radial-gradient(ellipse at 88% 41%,#16363f,#0a151c 58%,#080d13);color:#f5fafc;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;cursor:pointer}
+.milestone .scene-body{min-height:100%;display:flex;flex-direction:column;padding:calc(4cqw + env(safe-area-inset-top)) 8cqw calc(2cqw + env(safe-area-inset-bottom))}
+.milestone header{display:flex;justify-content:space-between;font:500 3.4cqw Arial;letter-spacing:.12em;color:#c9dbde;margin-bottom:6cqw}
+.milestone header b{font:italic 900 4cqw Arial;letter-spacing:-.04em;color:white}
+.milestone .total:focus{outline:none}
+.milestone .lights{flex-shrink:0}
+.milestone .back{margin-top:auto;padding:3cqw 0 0;color:#acc0c7;font-size:max(13px,3.4cqw);border:none}
+.milestone .total{color:#c2dada;font-size:3.7cqw;letter-spacing:.14em}
+.milestone .total div{font-size:5cqw;line-height:1;margin-top:1cqw}
+.milestone strong{font:700 24cqw/1 Arial;letter-spacing:-.075em;color:#b9ffea;margin-right:1cqw}
+.milestone .lights{display:grid;width:100%;height:58cqw;gap:var(--gap);align-content:center;justify-content:center;margin:3cqw 0 5cqw}
+.milestone .lights i{border-radius:16%;background:var(--lit);box-shadow:0 0 2cqw color-mix(in srgb,var(--lit) 22%,transparent)}
+.milestone .lights i:last-child{background:#fff;box-shadow:0 0 4cqw #89ffde}
+.milestone h2{margin:0 0 1.6cqw;color:#fff;font:700 8.1cqw/1.12 Arial;letter-spacing:-.045em}
+.milestone p{margin:0;font-size:4.25cqw;line-height:1.65;line-break:strict;overflow-wrap:anywhere;text-wrap:pretty}
+.milestone .sign{font-size:3.9cqw;color:#a7c4c9;margin-top:2cqw}
+.milestone .last .total strong{font-size:18cqw}
+.milestone .last .lights{height:37cqw;margin:3cqw 0 5cqw}
+.milestone .last p+p{margin-top:1.6cqw}
+.milestone .last .sign{text-align:right;color:#b9ffea}

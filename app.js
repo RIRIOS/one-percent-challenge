@@ -76,7 +76,62 @@ function render(){document.documentElement.dataset.theme=state.meta.theme;if(!st
  decorate(root.firstElementChild,index,header);
 }
 function renderWelcome(){root.replaceChildren(h('main',{class:'onboarding'},h('p',{class:'eyebrow'},'1% CHALLENGE'),h('h1',{class:'hero'},'小さな一歩を、\n自分のペースで。'),h('p',{},'1日に1つできたら、成長指数が1%増えます。休んでも減りません。いつでも再開できます。'),card(h('p',{},'成長指数は努力を見える形にした象徴的な数値です。能力を測ったり、採点したりするものではありません。'),h('p',{class:'muted'},'記録はこの端末のブラウザに保存されます。データ消去や端末故障に備えてバックアップしてください。個人情報や日記は無理に共有しないでください。')),h('h2',{},'最初の目標を1つ選ぶ'),...templates.map(t=>card(h('h3',{},t.name),button('この目標で始める',()=>editChallenge(null,t),'primary'))),button('自分で目標を作る',()=>editChallenge())));}
-const milestoneDays=new Set([3,7,14,30,50,100,150,200,250,300,350,365]);
+const milestones=[
+ [3,'NICE START!','いいスタートだね！！|続けられそ？|ここで終わっちゃったら、|まじウケるｗｗ'],
+ [7,'GOOD JOB!!','最初の7日間、よく頑張った！！|勝負はここからだよ！！|一緒に頑張ろうぜー！！'],
+ [14,'KEEP GOING!','疲れてない？大丈夫？|その調子でいっちゃいましょう！'],
+ [30,'WELL DONE!','よくここまで続けたねー!!|なかなかやるじゃん！！'],
+ [50,'IMPRESSIVE!','50日達成、よくやった！|ほめてつかわす！|そして自分を褒めてあげてね！'],
+ [100,'RESPECT.','100日達成おめでとう!|今何％になった？|相当強くなったんじゃん？'],
+ [150,'STAY STRONG.','立ち止まる日もある。|でも、まだ先へ行ける！|小さくてもいいから、|着実に1歩ずつ先へ行こう!!'],
+ [200,'INCREDIBLE!','えっ、マジ、すごっww'],
+ [250,'UNSTOPPABLE.','いらっしゃい、よくここまで来たね。|これはもっと先へ行ける証拠だよ！！'],
+ [300,'LEGENDARY.','もう、ここまで来たら伝説級!!|どれだけのスキルや知識がついたか|振り返ってみて！'],
+ [350,'ALMOST THERE!','あともうちょっと。|ラストスパート！！|もう言うことないわーww'],
+ [365,'PROUD OF YOU.','たいへんよくがんばりました！','３６５日前の自分から|どれくらいパワーアップしたかな？？','相当強くなったはず!!','本当にここまで来たなら|おじさんに教えてねー','☺︎なんかいいことあるかもねー']
+];
+
+function showMilestone(i){
+ const [n,en,...jp]=milestones[i],last=n===365;
+ const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const lights=h('div',{class:'lights','aria-hidden':'true'});
+ const lines=jp.map(t=>h('p',{},t.split('|').flatMap((line,j)=>j?[h('br'),line]:[line])));
+ const total=h('div',{class:'total',autofocus:'',tabindex:'-1',id:'milestone-title'},'累計達成日数',h('div',{},h('strong',{},n),' 日'));
+ const title=h('h2',{lang:'en'},en),sign=h('div',{class:'sign'},'by おじ');
+ const back=button('タップしてホームへ',()=>panel.close(),'back');
+ const panel=h('dialog',{class:'milestone','aria-labelledby':'milestone-title','aria-describedby':'milestone-note'},
+  h('div',{class:last?'scene-body last':'scene-body'},
+   h('header',{},h('b',{},'1% CHALLENGE'),String(i+1).padStart(2,'0')+' / '+milestones.length),
+   total,lights,h('div',{id:'milestone-note'},title,lines,sign),back));
+ panel.addEventListener('click',()=>{if(panel.open)panel.close()});
+ panel.addEventListener('close',()=>{panel.remove();go('home')},{once:true});
+ document.body.append(panel);
+ panel.showModal();
+ const cols=[3,4,5,6,10,12,15,17,19,22,23,29][i],rows=Math.ceil(n/cols);
+ const gap=n<=14?2.5:last ? .72 : 1.1;
+ const size=Math.min(18,(84-(cols-1)*gap)/cols,((last?37:58)-(rows-1)*gap)/rows);
+ lights.style.setProperty('--gap',gap+'cqw');
+ lights.style.gridTemplateColumns='repeat('+cols+','+size+'cqw)';
+ lights.style.gridAutoRows=size+'cqw';
+ const duration=850+Math.sqrt(n)*85;
+ lights.replaceChildren();
+ for(let j=0;j<n;j++){
+  const tile=document.createElement('i'),f=j/(n-1);
+  tile.style.setProperty('--lit','hsl('+(224-f*67)+' 79% '+(43+f*27+Math.sin(j*44)*7)+'%)');
+  lights.append(tile);
+  if(animate)tile.animate([{opacity:0,transform:'scale(.23)'},{opacity:1,transform:'scale(1.08)'},{opacity:1,transform:'scale(1)'}],{duration:360,delay:duration*f,fill:'backwards'});
+ }
+ if(!animate)return;
+ function reveal(el,delay){
+  el.animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:580,delay,fill:'backwards',easing:'ease-out'});
+ }
+ reveal(total,0);
+ reveal(title,duration+190);
+ let t=duration+760;
+ for(const p of lines){reveal(p,t);t+=last?Math.max(780,p.textContent.length*73):720}
+ reveal(sign,t);
+ reveal(back,t+360);
+}
 function dailyFinale(count){
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const canvas=h('canvas',{'aria-hidden':'true'});
@@ -127,7 +182,14 @@ async function recordStep(input){
   notify('記録を保存しました。');return;
  }
  const n=achievedDates(state.records).length;
- notify(first?'今日の1%を達成！'+(milestoneDays.has(n)?' 累計'+n+'日！':''):'この目標も達成しました！');
+ const milestone=first?milestones.findIndex(([days])=>days===n):-1;
+ if(milestone>=0){
+  if(dialog.open)dialog.close();
+  notify('');
+  showMilestone(milestone);
+  return;
+ }
+ notify(first?'今日の1%を達成！':'この目標も達成しました！');
  const active=state.challenges.filter(c=>c.status==='active');
  const done=new Set(state.records.filter(r=>r.localDate===day&&r.completed).map(r=>r.challengeId));
  if(active.length&&active.every(c=>done.has(c.id))){
@@ -300,7 +362,7 @@ function renderSettings(main){
   };
   const group=(...ids)=>h('div',{class:'settings-group'},ids.map(row));
   main.append(h('h2',{},'表示'),group('theme'),h('h2',{},'記録の管理'),group('data'),h('h2',{},'使い方'),group('install','growth'),group('reset'),
-   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.4.2 ／ データ形式 v1')));
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.5.0 ／ データ形式 v1')));
   return;
  }
  const title=main.querySelector('h1');
