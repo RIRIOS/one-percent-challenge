@@ -72,3 +72,23 @@ dialog:has(.goal-entry,.goal-methods){max-width:430px}
 .goal-entry button{width:100%;font-weight:600}
 .goal-entry .choose-again{border:0;color:var(--accent);margin-top:6px}
 .goal-entry fieldset{min-width:0}
+.settings-page{--danger:#ffa59b;max-width:570px;margin:auto}
+:root[data-theme=light] .settings-page{--danger:#ae2929}
+.settings-page>h2{font-size:.82rem;font-weight:600;color:var(--muted);margin:17px 4px 7px}
+.settings-group{background:var(--card);border-radius:16px;overflow:hidden;margin-bottom:16px}
+.settings-item{width:100%;display:flex;text-align:left;align-items:center;gap:12px;min-height:58px;border:0;border-radius:0;padding:12px 14px;font-size:.94rem}
+.settings-item+.settings-item{border-top:1px solid var(--line)}
+.settings-item:focus-visible{outline-offset:-3px}
+.settings-item span{flex:1}
+.settings-item svg{flex:none;color:var(--accent)}
+.settings-item svg:last-child{color:var(--muted)}
+#setting-reset,#setting-reset svg:first-child,.danger-zone button{color:var(--danger)}
+.settings-info{text-align:center;font-size:.75rem;color:var(--muted);line-height:1.7;margin-top:22px}
+.settings-heading,.theme-options{display:flex;gap:12px;align-items:center;margin-bottom:20px}
+.settings-heading h1{font-size:1.22rem;margin:0}
+.settings-back{border:none;display:grid;place-items:center;background:var(--card);border-radius:50%;width:44px;padding:0;flex:none}
+.theme-options{background:var(--card);padding:5px;border-radius:16px;gap:6px}
+.theme-options button{flex:1;border:0}
+.theme-options [aria-pressed=true]{background:var(--accent);color:var(--ink);font-weight:700}
+.settings-page .primary+p{margin-top:14px}
+@media(max-width:360px){.settings-item{font-size:.86rem;gap:8px;padding:12px 10px}}

@@ -13,7 +13,8 @@ function notify(msg){clearTimeout(noticeTimer);document.querySelector('#notice')
 function errorBox(parent,error){let box=parent.querySelector('.error');if(!box){box=h('p',{class:'error',role:'alert'});parent.prepend(box);}box.textContent=error.message||String(error);}
 async function commit(fn,message){if(busy)throw new Error('保存中です。少し待ってから再試行してください。');busy=true;try{const next=structuredClone(state);fn(next);next.meta.updatedAt=new Date().toISOString();const rev=await writeDB(next,revision);state=next;revision=rev;render();if(message)notify(message);}finally{busy=false;}}
 async function act(fn,msg){try{await commit(fn,msg);}catch(e){notify(e.message);}}
-function go(next){page=next;render();window.scrollTo(0,0);document.querySelector('main h1')?.focus();}
+let settingsPage='';
+function go(next){settingsPage='';page=next;render();window.scrollTo(0,0);document.querySelector('main h1')?.focus();}
 function showDialog(title,...nodes){dialog.replaceChildren(h('div',{class:'dialoghead'},h('h2',{id:'dialog-title'},title),button('閉じる',()=>dialog.close())),h('p',{class:'dialog-index'},`成長指数 ${formatGrowth(growth(state.records))}`),...nodes);dialog.setAttribute('aria-labelledby','dialog-title');if(!dialog.open)dialog.showModal();}
 function confirmAction(title,message,fn,label='実行する'){const error=h('p',{class:'error',role:'alert'});showDialog(title,h('p',{},message),error,button(label,async e=>{const control=e.currentTarget;control.disabled=true;try{await fn();dialog.close();}catch(err){error.textContent=err.message;control.disabled=false;}},'primary'));}
 const icon=(d,size=22)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
@@ -224,9 +225,62 @@ function renderCollection(main){
  const update=()=>{const goal=controls.querySelector('#filterGoal').value,cat=controls.querySelector('#filterCategory').value,q=search.querySelector('input').value.toLocaleLowerCase();const rows=state.records.filter(r=>(!goal||r.challengeId===goal)&&(!cat||r.challengeSnapshot.category===cat)&&[r.text,r.title,r.challengeSnapshot.name,r.numericValue??'',r.challengeSnapshot.unit].join(' ').toLocaleLowerCase().includes(q)).sort((a,b)=>b.localDate.localeCompare(a.localDate)||b.createdAt.localeCompare(a.createdAt));const units=Object.create(null);for(const r of rows)if(r.numericValue!==null)units[r.challengeSnapshot.unit]=(units[r.challengeSnapshot.unit]||0)+r.numericValue;list.replaceChildren(h('p',{class:'muted'},`${rows.length}件`),...Object.entries(units).map(([u,n])=>h('p',{},`絞り込み内の累計：${n.toLocaleString('ja-JP')} ${u}`)),...(rows.length?rows.map(recordCard):[h('p',{class:'empty'},'まだ成果はありません。小さな記録から始めましょう。')]));};controls.addEventListener('change',update);search.addEventListener('input',update);records.append(controls,search,list);}
 function renderGoals(main){main.append(h('p',{class:'muted'},`進行中 ${state.challenges.filter(c=>c.status==='active').length} / 4件。停止・卒業しても履歴は残ります。`),button('目標を追加',()=>editChallenge(),'primary'));for(const c of state.challenges){main.append(card(h('div',{class:'row between'},h('h2',{},c.name),h('span',{class:'badge'},statusNames[c.status])),h('p',{class:'muted'},`${c.category} ／ ${typeNames[c.type]} ／ ${c.description}`),h('div',{class:'actions'},button('目標を編集',()=>editChallenge(c)),button('履歴',()=>history(c)),...(c.status==='active'?['paused','graduated','ended']:['active']).map(status=>button(status==='active'?'再開':statusNames[status],()=>act(s=>setStatus(s,c.id,status,day),'状態を変更しました。'))),button('完全削除',()=>confirmAction('目標と記録の完全削除',`「${c.name}」と関連する${state.records.filter(r=>r.challengeId===c.id).length}件の記録・活動期間を削除します。成長指数も再計算され、元に戻せません。必要なら先に設定からバックアップしてください。`,()=>commit(s=>deleteChallenge(s,c.id),'目標と記録を削除しました。'),'完全に削除する')))));}}
 function downloadBackup(){const blob=new Blob([exportBackup(state)],{type:'application/json'}),url=URL.createObjectURL(blob),a=h('a',{href:url,download:`1-percent-backup-${day}.json`});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('バックアップファイルの保存先を確認してください。');}
-function renderSettings(main){const theme=select('テーマ','theme',[['dark','ダーク'],['light','ライト']],state.meta.theme);theme.addEventListener('change',e=>act(s=>{s.meta.theme=e.target.value;},'テーマを保存しました。'));main.append(card(theme),card(h('h2',{},'ホーム画面に追加'),h('p',{},'iPhone：SafariでHTTPSの公開URLを開き、共有メニューから「ホーム画面に追加」を選びます。「ウェブアプリとして開く」がある場合はオンにして追加します。'),h('p',{},'Android：ChromeでHTTPSの公開URLを開き、メニューから「アプリをインストール」または「ホーム画面に追加」を選びます。'),h('p',{class:'muted'},'最初の読み込みにはネット接続が必要です。以後はオフラインで起動・記録できます。OSの動的ウィジェットではありません。指数はアプリを開くと確認できます。')));
+const settingsItems={
+ theme:['テーマ','M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z'],
+ data:['バックアップと復元','M12 3L3 6V12Q4 18 12 22Q20 18 21 12V6ZM8 12L11 15L16 9'],
+ install:['スマホのホーム画面に追加','M5 10V21H19V10M12 15V2M8 6L12 2L16 6'],
+ growth:['成長指数のしくみ',paths[1]],
+ reset:['データの初期化','M3 6H21M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17']
+};
+function openSetting(key){
+ const last=settingsPage;
+ settingsPage=key;
+ render();
+ window.scrollTo(0,0);
+ const target=key?document.querySelector('main h1'):document.getElementById('setting-'+last);
+ target?.focus({preventScroll:true});
+}
+function renderSettings(main){
+ main.className='settings-page';
+ const key=settingsPage;
+ const themeLabel=state.meta.theme==='light'?'ライト':'ダーク';
+ if(!key){
+  const row=id=>{
+   const [label,path]=settingsItems[id];
+   const item=button(label,()=>openSetting(id),'settings-item',{id:'setting-'+id});
+   item.replaceChildren(drawing(icon(path)),h('span',{},label),...(id==='theme'?[h('small',{},themeLabel)]:[]),drawing(icon('M9 5L16 12L9 19',16)));
+   return item;
+  };
+  const group=(...ids)=>h('div',{class:'settings-group'},ids.map(row));
+  main.append(h('h2',{},'表示'),group('theme'),h('h2',{},'記録の管理'),group('data'),h('h2',{},'使い方'),group('install','growth'),group('reset'),
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.4.0 ／ データ形式 v1')));
+  return;
+ }
+ const title=main.querySelector('h1');
+ title.textContent=settingsItems[key][0];
+ const back=button('',()=>openSetting(''),'settings-back',{'aria-label':'設定一覧に戻る'});
+ back.append(drawing(icon('M15 5L8 12L15 19')));
+ main.prepend(h('div',{class:'settings-heading'},back,title));
+ if(key==='theme'){
+  main.append(h('div',{class:'theme-options'},['dark','light'].map((value,i)=>button(i?'ライト':'ダーク',async()=>{
+   if(state.meta.theme===value)return;
+   await act(s=>{s.meta.theme=value;},'テーマを保存しました。');
+   document.getElementById('theme-'+value)?.focus();
+  },'',{id:'theme-'+value,'aria-pressed':String(state.meta.theme===value)}))));
+ }else if(key==='install'){
+  main.append(card(h('h2',{},'iPhone'),h('p',{},'Safariでこのページを開き、共有メニューから「ホーム画面に追加」を選びます。「Webアプリとして開く」があればオンにして「追加」を押します。'),
+   h('h2',{},'Android'),h('p',{},'Chromeのメニューから「ホーム画面に追加」または「アプリをインストール」を選びます。')),
+   h('p',{class:'muted'},'追加したアイコンから起動できます。初回はインターネットに接続してください。'));
+ }else if(key==='growth'){
+  main.append(card(h('h2',{},'達成した日は前回の1.01倍'),h('p',{},'100%から始まり、1日達成で101%、2日達成で102.01%になります。'),h('p',{},'同じ日に何件達成しても加算は1回。休んだ日は変わりません。'),h('p',{class:'muted'},'取消や日付の訂正後は記録から再計算します。実際の能力を測る数値ではありません。')));
+ }else if(key==='data'){
  const file=h('input',{type:'file',id:'backupFile',accept:'.json,application/json'});file.addEventListener('change',async()=>{const f=file.files[0];if(!f)return;try{if(f.size>20*1024*1024)throw new Error('バックアップは20MB以下にしてください。');const imported=parseBackup(await f.text(),day);showDialog('バックアップを復元',h('p',{},`目標 ${imported.challenges.length}件、記録 ${imported.records.length}件、活動期間 ${imported.periods.length}件。現在のデータをすべて置き換えます。マージや自動同期は行いません。`),h('p',{},'先に現在のバックアップを保存してください。'),button('現在のバックアップを保存',downloadBackup),h('p',{class:'error',role:'alert'}),button('全置換して復元',async()=>{try{await commit(s=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,imported);},'復元しました。');month=day.slice(0,7);dialog.close();}catch(e){errorBox(dialog,e);}},'primary'));}catch(e){notify(e.message);}finally{file.value='';}});
- main.append(card(h('h2',{},'データのバックアップ・復元'),h('p',{},'データはこの端末内に保存され、外部へ自動送信されません。ブラウザのデータ消去や端末故障で失われる場合があります。機種変更はJSONファイルで移行してください。'),h('p',{class:'muted'},'バックアップには個人の文章が含まれます。自分の端末や信頼できる保存先で管理し、個人情報や日記を不用意に共有しないでください。'),button('バックアップを保存',downloadBackup,'primary'),h('label',{for:'backupFile'},'JSONバックアップを選択して復元'),file),card(h('h2',{},'成長指数について'),h('p',{},'100 × 1.01の達成日数乗。1日に何件達成しても加算は1回です。休息による減算はありません。取消・日付訂正では記録から再計算します。能力の測定値ではありません。')),card(h('h2',{},'データ初期化'),button('すべてのデータを初期化',()=>{const input=field('確認のため「初期化」と入力','resetConfirm');showDialog('初期化の再確認',h('p',{},'全目標・全記録・設定を削除します。元に戻せません。先にバックアップを保存してください。'),button('バックアップを保存',downloadBackup),input,h('p',{class:'error',role:'alert'}),button('データを削除して初期化',async()=>{if(input.querySelector('input').value!=='初期化'){errorBox(dialog,new Error('「初期化」と入力してください。'));return;}try{await commit(s=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,freshState(day));},'初期化しました。');page='home';dialog.close();render();}catch(e){errorBox(dialog,e);}}));})),h('p',{class:'muted'},'1% CHALLENGE v0.3.0 ／ データ形式 v1'),h('p',{class:'muted',id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'));
+
+  main.append(card(h('h2',{},'記録を守る'),h('p',{},'記録はこの端末だけに保存されます。機種変更やブラウザのデータ消去の前に、コピーを保存してください。'),button('バックアップを保存',downloadBackup,'primary'),h('p',{class:'muted'},'個人の文章を含むため、信頼できる場所に保存してください。')),
+   card(h('h2',{},'記録を復元'),h('p',{},'復元すると、今ある記録がすべて置き換わります。ファイルを選んだ後に件数を確認できます。'),h('label',{for:'backupFile'},'JSONバックアップを選択して復元'),file));
+ }else if(key==='reset'){
+  main.append(card(h('h2',{},'すべての記録を削除'),h('p',{},'目標・記録・設定が消え、元に戻せません。必要な記録は先に保存してください。'),button('バックアップを保存',downloadBackup),h('div',{class:'actions danger-zone'},button('すべてのデータを初期化',()=>{const input=field('確認のため「初期化」と入力','resetConfirm');showDialog('初期化の再確認',h('p',{},'全目標・全記録・設定を削除します。元に戻せません。先にバックアップを保存してください。'),button('バックアップを保存',downloadBackup),input,h('p',{class:'error',role:'alert'}),button('データを削除して初期化',async()=>{if(input.querySelector('input').value!=='初期化'){errorBox(dialog,new Error('「初期化」と入力してください。'));return;}try{await commit(s=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,freshState(day));},'初期化しました。');page='home';dialog.close();render();}catch(e){errorBox(dialog,e);}}));}))));
+ }
 }
 function refreshDay(){const current=today();if(current!==day){day=current;month=day.slice(0,7);if(state)render();if(dialog.open){dialog.querySelectorAll('input[type=date]').forEach(el=>el.max=day);notify('日付が変わりました。記録日を確認してください。');}}}
 async function start(){try{const saved=await readDB();if(saved){state=validateBackup(saved);revision=saved.revision||0;}else state=freshState();render();}catch(e){root.replaceChildren(h('main',{class:'onboarding'},h('h1',{},'データを読み込めませんでした'),h('p',{},e.message),h('p',{},'データは削除していません。端末の日付・ブラウザ設定を確認してください。'),button('再試行',start,'primary')));}}
