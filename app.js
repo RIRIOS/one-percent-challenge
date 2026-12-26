@@ -77,6 +77,47 @@ function render(){document.documentElement.dataset.theme=state.meta.theme;if(!st
 }
 function renderWelcome(){root.replaceChildren(h('main',{class:'onboarding'},h('p',{class:'eyebrow'},'1% CHALLENGE'),h('h1',{class:'hero'},'小さな一歩を、\n自分のペースで。'),h('p',{},'1日に1つできたら、成長指数が1%増えます。休んでも減りません。いつでも再開できます。'),card(h('p',{},'成長指数は努力を見える形にした象徴的な数値です。能力を測ったり、採点したりするものではありません。'),h('p',{class:'muted'},'記録はこの端末のブラウザに保存されます。データ消去や端末故障に備えてバックアップしてください。個人情報や日記は無理に共有しないでください。')),h('h2',{},'最初の目標を1つ選ぶ'),...templates.map(t=>card(h('h3',{},t.name),button('この目標で始める',()=>editChallenge(null,t),'primary'))),button('自分で目標を作る',()=>editChallenge())));}
 const milestoneDays=new Set([3,7,14,30,50,100,150,200,250,300,350,365]);
+function dailyFinale(count){
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const canvas=h('canvas',{'aria-hidden':'true'});
+ const overlay=h('div',{class:'daily-finale',role:'status'},
+  still?null:canvas,h('div',{},h('small',{},'✦　'+count+' / '+count+'　✦'),
+   h('strong',{},'今日もおつかれ☺︎　',h('span',{},'by おじ'))));
+ root.append(overlay);
+ setTimeout(()=>overlay.remove(),3650);
+ if(still)return;
+ const ctx=canvas.getContext('2d');
+ if(!ctx)return;
+ const w=overlay.clientWidth,v=overlay.clientHeight,scale=Math.min(devicePixelRatio,2);
+ canvas.width=w*scale;canvas.height=v*scale;ctx.scale(scale,scale);
+ const colors=['#ffca4b','#fff9c9','#93ffbd','#7edbff','#ff8a83','#c9a1ff'];
+ const radii=Array.from({length:52},()=>Math.random());
+ const start=performance.now();
+ function tick(now){
+  const t=now-start;
+  if(!overlay.isConnected||t>3550)return;
+  ctx.clearRect(0,0,w,v);
+  ctx.globalAlpha=Math.min(1,(3550-t)/350);
+ [[.19,.28,490,0],[.8,.21,880,2],[.53,.16,1370,4],[.16,.58,1900,3],[.83,.56,2200,0],[.5,.2,2570,1]].forEach(([x,y,at,p])=>{
+ const u=(t-at)/990;
+ if(u<-.36||u>1)return;
+ ctx.save();ctx.translate(x*w,y*v);
+ if(u<0){ctx.fillStyle='#ffe494';ctx.fillRect(0,-u*v*1.55,2,14)}
+ else{
+ ctx.globalAlpha*=1-u*u;
+ for(let j=0;j<52;j++){
+ const ang=j*2.4,r=w*(.08+radii[j]*.16),dx=Math.cos(ang)*r,dy=Math.sin(ang)*r;
+ ctx.strokeStyle=j%4?colors[p]:'#fff7cb';ctx.lineWidth=j%2?1.6:1;
+ ctx.beginPath();
+ for(let n=0;n<2;n++){let s=Math.max(0,u-.073+n*.073),f=1-(1-s)**3;ctx.lineTo(dx*f,dy*f+52*s*s)}
+ ctx.stroke()
+ }}
+ ctx.restore()
+ })
+  requestAnimationFrame(tick);
+ }
+ requestAnimationFrame(tick);
+}
 async function recordStep(input){
  const previous=state.records.find(r=>input.originalId?r.id===input.originalId:r.challengeId===input.challengeId&&r.localDate===input.localDate);
  const first=!state.records.some(r=>r.localDate===day&&r.completed);
@@ -87,6 +128,11 @@ async function recordStep(input){
  }
  const n=achievedDates(state.records).length;
  notify(first?'今日の1%を達成！'+(milestoneDays.has(n)?' 累計'+n+'日！':''):'この目標も達成しました！');
+ const active=state.challenges.filter(c=>c.status==='active');
+ const done=new Set(state.records.filter(r=>r.localDate===day&&r.completed).map(r=>r.challengeId));
+ if(active.length&&active.every(c=>done.has(c.id))){
+  dailyFinale(active.length);return;
+ }
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const target=first?root.querySelector('.index strong'):Array.from(root.querySelectorAll('.quest')).find(t=>t.dataset.id===result.challengeId);
  if(!target)return;
@@ -254,7 +300,7 @@ function renderSettings(main){
   };
   const group=(...ids)=>h('div',{class:'settings-group'},ids.map(row));
   main.append(h('h2',{},'表示'),group('theme'),h('h2',{},'記録の管理'),group('data'),h('h2',{},'使い方'),group('install','growth'),group('reset'),
-   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.4.1 ／ データ形式 v1')));
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.4.2 ／ データ形式 v1')));
   return;
  }
  const title=main.querySelector('h1');
