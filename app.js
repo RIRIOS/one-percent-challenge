@@ -76,6 +76,7 @@ function render(){document.documentElement.dataset.theme=state.meta.theme;if(!st
  decorate(root.firstElementChild,index,header);
 }
 function renderWelcome(){root.replaceChildren(h('main',{class:'onboarding'},h('p',{class:'eyebrow'},'1% CHALLENGE'),h('h1',{class:'hero'},'小さな一歩を、\n自分のペースで。'),h('p',{},'1日に1つできたら、成長指数が1%増えます。休んでも減りません。いつでも再開できます。'),card(h('p',{},'成長指数は努力を見える形にした象徴的な数値です。能力を測ったり、採点したりするものではありません。'),h('p',{class:'muted'},'記録はこの端末のブラウザに保存されます。データ消去や端末故障に備えてバックアップしてください。個人情報や日記は無理に共有しないでください。')),h('h2',{},'最初の目標を1つ選ぶ'),...templates.map(t=>card(h('h3',{},t.name),button('この目標で始める',()=>editChallenge(null,t),'primary'))),button('自分で目標を作る',()=>editChallenge())));}
+const milestoneDays=new Set([3,7,14,30,50,100,150,200,250,300,350,365]);
 async function recordStep(input){
  const previous=state.records.find(r=>input.originalId?r.id===input.originalId:r.challengeId===input.challengeId&&r.localDate===input.localDate);
  const first=!state.records.some(r=>r.localDate===day&&r.completed);
@@ -85,7 +86,7 @@ async function recordStep(input){
   notify('記録を保存しました。');return;
  }
  const n=achievedDates(state.records).length;
- notify(first?'今日の1%を達成！'+([7,30,100,365].includes(n)?' 累計'+n+'日！':''):'この目標も達成しました！');
+ notify(first?'今日の1%を達成！'+(milestoneDays.has(n)?' 累計'+n+'日！':''):'この目標も達成しました！');
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const target=first?root.querySelector('.index strong'):Array.from(root.querySelectorAll('.quest')).find(t=>t.dataset.id===result.challengeId);
  if(!target)return;
@@ -253,7 +254,7 @@ function renderSettings(main){
   };
   const group=(...ids)=>h('div',{class:'settings-group'},ids.map(row));
   main.append(h('h2',{},'表示'),group('theme'),h('h2',{},'記録の管理'),group('data'),h('h2',{},'使い方'),group('install','growth'),group('reset'),
-   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.4.0 ／ データ形式 v1')));
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.4.1 ／ データ形式 v1')));
   return;
  }
  const title=main.querySelector('h1');
