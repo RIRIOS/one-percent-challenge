@@ -184,9 +184,18 @@ async function recordStep(input){
  }
  const n=achievedDates(state.records).length;
  const milestone=first?milestones.findIndex(([days])=>days===n):-1;
+ if(dialog.open)dialog.close();
+ if(page!=='home')go('home');
+ notify('');
+ const home=root.firstElementChild;
+ requestAnimationFrame(()=>setTimeout(()=>{
+  // A new screen, record or dialog supersedes the pending celebration.
+  if(!home.isConnected||dialog.open||document.hidden)return;
+  celebrateRecord(first,milestone,result);
+ },1000));
+}
+function celebrateRecord(first,milestone,result){
  if(milestone>=0){
-  if(dialog.open)dialog.close();
-  notify('');
   showMilestone(milestone);
   return;
  }
@@ -292,7 +301,7 @@ function editRecord(c,date=day,record=null){const snap=record?.challengeSnapshot
  if(snap.type==='number')form.append(field(`実績（${snap.unit}）・${snap.targetValue}以上で達成`,'numericValue','number',record?.numericValue??'',{required:true,min:0,step:'any'}));
  else form.append(h('label',{class:'checklabel'},h('input',{type:'checkbox',name:'confirmed',checked:record?record.completed:true}),'自分で達成を確認'));
  if(snap.type==='text')form.append(field('タイトル（任意）','title','text',record?.title||'',{maxlength:300}));
- form.append(field(`${snap.type==='text'?'本文':'成果メモ'}（${snap.outputRequired?'必須・短い一言でOK':'任意'}）`,'text','textarea',record?.text||'',{required:snap.outputRequired?'required':null,maxlength:100000}),h('p',{class:'muted'},'記録は自己申告です。内容の質や量を採点しません。'),h('p',{class:'error',role:'alert'}),h('button',{type:'submit',class:'primary'},'記録を保存'));
+ form.append(field(`${snap.type==='text'?'本文':'成果メモ'}（${snap.outputRequired?'必須・短い一言でOK':'任意'}）`,'text','textarea',record?.text||'',{required:snap.outputRequired?'required':null,maxlength:100000}),h('p',{class:'muted'},'記録は自己申告です。内容の質や量を採点しません。'),h('p',{class:'error',role:'alert'}),h('button',{type:'submit',class:'primary'},'達成'));
  if(record)form.append(button('この記録を取消',()=>cancelRecord(record)));
  form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await recordStep({challengeId:c.id,originalId:record?.id,localDate:f.get('localDate'),confirmed:f.has('confirmed'),numericValue:snap.type==='number'?Number(f.get('numericValue')):null,text:f.get('text'),title:f.get('title')||''});dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});showDialog(record?'記録を編集':'一歩を記録',form);
 }
