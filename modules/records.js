@@ -44,7 +44,6 @@ export function completion(snap,input) {
  assert(typeof input.text==='string'&&typeof input.title==='string','文章が不正です。');
  assert(input.text.length<=100000&&input.title.length<=300,'文章が長すぎます。');
  assert(typeof input.confirmed==='boolean','達成確認が不正です。');
- if(snap.outputRequired) assert(input.text.trim().length>0,'必須の本文・メモを入力してください。短い一言で大丈夫です。');
  if(snap.type==='number') { assert(typeof input.numericValue==='number'&&Number.isFinite(input.numericValue)&&input.numericValue>=0,'数値は0以上の有限数を入力してください。'); return input.numericValue>=snap.targetValue; }
  return input.confirmed;
 }
@@ -56,7 +55,7 @@ export function saveRecord(s,{challengeId,localDate,originalId,...input},clock=t
  assert(!original||!found||found.id===original.id,'変更先の日付には記録があります。その記録を編集してください。');
  const old=original||found;
  assert(allowedDate(s,c,localDate,clock,!!old&&old.localDate===localDate),'活動期間内の初回利用日〜今日を選んでください。停止中の当日新規記録はできません。');
- const snap=old?.challengeSnapshot||snapshot(c); const completed=completion(snap,input); const now=new Date().toISOString();
+ const snap={...(old?.challengeSnapshot||snapshot(c)),outputRequired:false}; const completed=completion(snap,input); const now=new Date().toISOString();
  const record={id:old?.id||uid(),challengeId,localDate,completed,numericValue:snap.type==='number'?input.numericValue:null,text:input.text,title:input.title,challengeSnapshot:snap,createdAt:old?.createdAt||now,updatedAt:now};
  if(old)s.records[s.records.indexOf(old)]=record;else s.records.push(record);return record;
 }
