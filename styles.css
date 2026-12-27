@@ -126,3 +126,43 @@ dialog.milestone{container-type:inline-size;width:min(100%,max(320px,53dvh),430p
 .milestone .last .lights{height:37cqw;margin:3cqw 0 5cqw}
 .milestone .last p+p{margin-top:1.6cqw}
 .milestone .last .sign{text-align:right;color:#b9ffea}
+
+/* World journey */
+.trip{--sun:#ffce88;container-type:inline-size;background:#0d2030;color:#f5fafc;border-radius:19px;padding:16px;margin-bottom:14px;line-height:1.45}
+.trip-line,.trip-city{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.trip-line{font:600 clamp(12px,3.9cqw,16px) Arial}
+.trip-line h1{font:700 clamp(11px,3.5cqw,15px) Arial;letter-spacing:.12em;color:var(--sun);margin:0}
+.trip-meter{height:4px;background:#ffffff25;border-radius:3px;overflow:hidden;margin:10px 0 14px}
+.trip-meter i{display:block;height:100%;background:var(--sun)}
+.trip-view{position:relative;overflow:hidden;border-radius:13px;aspect-ratio:360/344}
+.trip-map,.trip-map canvas,.trip-photo svg{display:block;width:100%;height:100%}
+.trip-photo{position:absolute;bottom:5%;right:5%;width:52%;aspect-ratio:1.3;transform:rotate(5deg);box-shadow:0 0 0 1.5cqw #fff5e4,0 4px 18px #00131dcc}
+.trip-photo:after{content:"";position:absolute;width:36%;height:12%;left:32%;top:-7%;background:#efdeb4b0;transform:rotate(-9deg)}
+.trip-caption{position:absolute;bottom:7%;left:3%;padding:2cqw;color:#fff;font-size:clamp(12px,4cqw,18px);background:#091e32d9;border-radius:9px}
+.trip-caption strong{display:block;color:var(--sun);font-size:1.35em}
+.trip-country{font-size:clamp(13px,4cqw,16px);font-weight:600;margin:14px 0 4px}
+.trip-city h2{font-size:clamp(18px,6.4cqw,29px);letter-spacing:-.05em;margin:0;line-height:1.3;overflow-wrap:anywhere}
+.trip-city small{display:block;font:italic .76em Georgia,serif;color:#d4e6ee;letter-spacing:0}
+.trip-city span{font-size:clamp(11px,3.5cqw,14px);flex:none;text-align:right}
+.trip-city b{display:block;font-size:1.12em}
+.trip dl{display:grid;grid-template-columns:25% 1fr;gap:10px 2%;align-items:center;padding:14px 0;border-block:1px solid #ffffff26;margin:14px 0 0}
+.trip dt,.trip dt small{color:#c1d6e5;font-size:clamp(12px,3.95cqw,16px);overflow-wrap:anywhere}
+.trip dt small{display:block;font-size:.87em}
+.trip dd{margin:0;font-size:clamp(14px,4.6cqw,18px);overflow-wrap:anywhere}
+.trip .trip-hello{font-size:clamp(19px,6.35cqw,28px);letter-spacing:-.025em;font-weight:700;color:var(--sun);text-align:left;line-height:1.45}
+.trip-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;margin-top:12px}
+.trip-nav button,.trip-nav select{color:white;background:#162f42;border:1px solid #496477;border-radius:10px;min-height:44px;padding:0 6px}
+.trip-nav button{font-size:24px}
+.trip-nav select{width:100%;font-size:16px;margin:0}
+.trip-toggle{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer}
+.trip-toggle input{width:18px;height:18px;margin:0;accent-color:#ffce88}
+.trip details,.trip a{color:#c1d6e5;font-size:13px}
+.trip summary,.history-plot summary{cursor:pointer;padding:10px 0}
+.history-plot{margin:0 0 12px}
+.trip dt span{display:block;word-break:keep-all;overflow-wrap:anywhere;font-size:clamp(11px,3.4cqw,16px)}
+.trip dt .long{font-size:clamp(11px,3.15cqw,15px);word-break:normal}
+.trip dt{line-height:1.45}
+.trip dt small{font-size:clamp(11px,3.3cqw,14px)}
+.trip dl{grid-template-columns:29% 1fr}
+.trip .trip-hello{font-size:clamp(18px,6.15cqw,28px)}
+.trip select{min-width:0}
