@@ -9,7 +9,7 @@ let state,revision=0,page='home',day=today(),month=day.slice(0,7),busy=false,not
 const root=document.querySelector('#app'),dialog=document.querySelector('#dialog');
 const statusNames={active:'進行中',paused:'一時停止',graduated:'卒業',ended:'終了'};
 const typeNames={check:'チェック',number:'数値',text:'テキスト'};
-const templates=[{name:'本を1ページ読む',category:'読書',type:'check',description:'本を1ページ読む'},{name:'3分だけ体を動かす',category:'運動',type:'number',unit:'分',targetValue:3,description:'3分以上体を動かす'},{name:'疑問を1つ調べる',category:'知識',type:'text',outputRequired:true,description:'気になったことを調べ、一言残す'}];
+const templates=[{name:'本を1ページ読む',category:'読書',type:'check',description:'本を1ページ読む'},{name:'3分だけ体を動かす',category:'運動',type:'number',unit:'分',targetValue:3,description:'3分以上体を動かす'},{name:'疑問を1つ調べる',category:'知識',type:'text',description:'気になったことを調べ、一言残す'}];
 function notify(msg){clearTimeout(noticeTimer);document.querySelector('#notice').textContent=msg;noticeTimer=setTimeout(()=>document.querySelector('#notice').textContent='',2300);}
 function errorBox(parent,error){let box=parent.querySelector('.error');if(!box){box=h('p',{class:'error',role:'alert'});parent.prepend(box);}box.textContent=error.message||String(error);}
 async function commit(fn,message){if(busy)throw new Error('保存中です。少し待ってから再試行してください。');busy=true;try{const next=structuredClone(state);fn(next);next.meta.updatedAt=new Date().toISOString();const rev=await writeDB(next,revision);state=next;revision=rev;render();if(message)notify(message);}finally{busy=false;}}
@@ -227,7 +227,7 @@ function renderHome(main){
   const details=[snap.type==='number'?(r?r.numericValue+' / ':'')+snap.targetValue+snap.unit:'',
    snap.description!==c.name?snap.description:'',c.cue,!c.scheduleDays.includes(weekday(day))?'予定外':'',r&&!r.completed?'実績を保存済み':''].filter(Boolean);
   const action=button('',async()=>{
-   if(r||c.type!=='check'||c.outputRequired){editRecord(c,day,r);return}
+   if(r||c.type!=='check'){editRecord(c,day,r);return}
    try{await recordStep({challengeId:c.id,localDate:day,confirmed:true,numericValue:null,text:'',title:''})}
    catch(e){notify(e.message)}
   },'quest-action',{'aria-label':r?'記録を編集':'今日の記録','aria-describedby':'goal-'+active.indexOf(c)});
@@ -248,7 +248,6 @@ function editChallenge(existing=null,template={}) {
  const kind=select('記録方法','type',methods.map(([id,label])=>[id,label]),c.type);
  kind.hidden=!existing;
  const numberFields=h('div',{class:'goal-numbers'},field('目標の数値','targetValue','number',c.targetValue??'',{required:true,step:'any',inputmode:'decimal',placeholder:'例 3'}),field('単位','unit','text',c.unit,{required:true,maxlength:2000,placeholder:'例 分'}));
- const required=h('input',{type:'checkbox',name:'outputRequired',checked:c.outputRequired});
  const category=select('カテゴリ','category',[['その他','指定なし（その他）'],...categories.filter(x=>x!=='その他').map(x=>[x,x])],c.category);
  const categoryTitle=h('summary');
  function syncCategory(){
@@ -258,26 +257,22 @@ function editChallenge(existing=null,template={}) {
  category.addEventListener('change',syncCategory);
  const extra=h('details',{},h('summary',{},'詳細設定'),
   field('達成条件','description','text',c.description,{maxlength:2000}),
-  h('label',{class:'checklabel'},required,'本文・メモを必須にする'),
   h('fieldset',{},h('legend',{},'予定曜日（予定外の日も記録できます）'),h('div',{class:'days'},['日','月','火','水','木','金','土'].map((d,i)=>h('label',{},h('input',{type:'checkbox',name:'scheduleDays',value:i,checked:c.scheduleDays.includes(i)}),d)))) ,
   field('行動のきっかけ（任意・通知は届きません）','cue','text',c.cue,{maxlength:2000}),
   existing?null:field('開始日','startDate','date',day,{required:true,min:state.meta.startDate,max:day}));
  const hint=h('p',{class:'muted'});
  function syncHint(){
   const f=new FormData(form),days=f.getAll('scheduleDays').map(n=>'日月火水木金土'[n]);
-  hint.textContent=[existing?'':f.get('startDate')===day?'今日から':f.get('startDate')+'から',days.length===7?'毎日':days.join('・')||'曜日指定なし',required.checked?'本文・メモ必須':''].filter(Boolean).join(' ／ ');
+  hint.textContent=[existing?'':f.get('startDate')===day?'今日から':f.get('startDate')+'から',days.length===7?'毎日':days.join('・')||'曜日指定なし'].filter(Boolean).join(' ／ ');
  }
  const chooser=h('div',{class:'goal-methods'},h('p',{class:'muted'},'毎日の記録方法を選びます。'),
   methods.map(([id,label,example,path])=>h('button',{type:'button',onclick:()=>{form.elements.type.value=id;openForm();}},drawing(icon(path)),h('span',{},label,h('small',{},example)),drawing(icon('M9 6L15 12L9 18',16)))),
   h('small',{},'カテゴリは次の画面で必要なときだけ。'));
  function choose(){showDialog('どう記録する？',chooser);chooser.querySelector('button').focus()}
- let lastType;
  function syncType(){
   const type=form.elements.type.value;
   numberFields.hidden=type!=='number';
   numberFields.querySelectorAll('input').forEach(input=>input.disabled=numberFields.hidden);
-  if(!existing&&type!==lastType)required.checked=type==='text';
-  lastType=type;
   syncHint();
  }
  function openForm(){
@@ -294,14 +289,14 @@ function editChallenge(existing=null,template={}) {
  kind.addEventListener('change',syncType);
  form.addEventListener('change',syncHint);
  form.addEventListener('invalid',e=>{const group=e.target.closest('details');if(group)group.open=true},true);
- form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const input={...(existing?{id:existing.id}:{}),name:f.get('name').trim(),category:f.get('category'),description:f.get('description'),type:f.get('type'),targetValue:f.get('type')==='number'?Number(f.get('targetValue')):null,unit:f.get('unit')?.trim()||'',outputRequired:f.has('outputRequired'),scheduleDays:f.getAll('scheduleDays').map(Number),cue:f.get('cue'),startDate:f.get('startDate')};const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await commit(s=>{saveChallenge(s,input,day);s.meta.onboarded=true;},'目標を保存しました。');dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});
+ form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const input={...(existing?{id:existing.id}:{}),name:f.get('name').trim(),category:f.get('category'),description:f.get('description'),type:f.get('type'),targetValue:f.get('type')==='number'?Number(f.get('targetValue')):null,unit:f.get('unit')?.trim()||'',outputRequired:false,scheduleDays:f.getAll('scheduleDays').map(Number),cue:f.get('cue'),startDate:f.get('startDate')};const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await commit(s=>{saveChallenge(s,input,day);s.meta.onboarded=true;},'目標を保存しました。');dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});
  if(existing||template.type)openForm();else choose();
 }
 function editRecord(c,date=day,record=null){const snap=record?.challengeSnapshot||c;const form=h('form',{},h('h3',{},snap.name),h('p',{class:'muted'},snap.description),field('記録日','localDate','date',record?.localDate||date,{required:true,min:state.meta.startDate,max:day}));
  if(snap.type==='number')form.append(field(`実績（${snap.unit}）・${snap.targetValue}以上で達成`,'numericValue','number',record?.numericValue??'',{required:true,min:0,step:'any'}));
  else form.append(h('label',{class:'checklabel'},h('input',{type:'checkbox',name:'confirmed',checked:record?record.completed:true}),'自分で達成を確認'));
  if(snap.type==='text')form.append(field('タイトル（任意）','title','text',record?.title||'',{maxlength:300}));
- form.append(field(`${snap.type==='text'?'本文':'成果メモ'}（${snap.outputRequired?'必須・短い一言でOK':'任意'}）`,'text','textarea',record?.text||'',{required:snap.outputRequired?'required':null,maxlength:100000}),h('p',{class:'muted'},'記録は自己申告です。内容の質や量を採点しません。'),h('p',{class:'error',role:'alert'}),h('button',{type:'submit',class:'primary'},'達成'));
+ form.append(field('成果メモ(何でもOK,短い一言や感想、今の気持ち。何でもOK)','text','textarea',record?.text||'',{maxlength:100000}),h('p',{class:'error',role:'alert'}),h('button',{type:'submit',class:'primary'},'達成'));
  if(record)form.append(button('この記録を取消',()=>cancelRecord(record)));
  form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await recordStep({challengeId:c.id,originalId:record?.id,localDate:f.get('localDate'),confirmed:f.has('confirmed'),numericValue:snap.type==='number'?Number(f.get('numericValue')):null,text:f.get('text'),title:f.get('title')||''});dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});showDialog(record?'記録を編集':'一歩を記録',form);
 }
