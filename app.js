@@ -296,7 +296,7 @@ function editRecord(c,date=day,record=null){const snap=record?.challengeSnapshot
  if(snap.type==='number')form.append(field(`実績（${snap.unit}）・${snap.targetValue}以上で達成`,'numericValue','number',record?.numericValue??'',{required:true,min:0,step:'any'}));
  else form.append(h('label',{class:'checklabel'},h('input',{type:'checkbox',name:'confirmed',checked:record?record.completed:true}),'自分で達成を確認'));
  if(snap.type==='text')form.append(field('タイトル（任意）','title','text',record?.title||'',{maxlength:300}));
- form.append(field('成果メモ(何でもOK,短い一言や感想、今の気持ち。何でもOK)','text','textarea',record?.text||'',{maxlength:100000}),h('p',{class:'error',role:'alert'}),h('button',{type:'submit',class:'primary'},'達成'));
+ form.append(field('成果メモ(何でもOK!!短い一言や感想、今の気持ち。何でもOK!!)','text','textarea',record?.text||'',{maxlength:100000}),h('p',{class:'error',role:'alert'}),h('button',{type:'submit',class:'primary'},'達成'));
  if(record)form.append(button('この記録を取消',()=>cancelRecord(record)));
  form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await recordStep({challengeId:c.id,originalId:record?.id,localDate:f.get('localDate'),confirmed:f.has('confirmed'),numericValue:snap.type==='number'?Number(f.get('numericValue')):null,text:f.get('text'),title:f.get('title')||''});dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});showDialog(record?'記録を編集':'一歩を記録',form);
 }
