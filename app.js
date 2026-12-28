@@ -250,57 +250,62 @@ function renderHome(main){
 function editChallenge(existing=null,template={}) {
  const c=existing||{name:'',category:'その他',description:'',type:'check',targetValue:null,unit:'',outputRequired:false,scheduleDays:[0,1,2,3,4,5,6],cue:'',...template};
  const methods=[
-  ['check','できたらチェック','例　本を1ページ読む','M4 12L10 18L20 6'],
-  ['number','数字で残す','例　運動した時間を分で記録','M5 20V10M12 20V4M19 20V14'],
-  ['text','文章で残す','例　今日の気づきを一言','M4 20L9 19L21 7L17 3L5 15ZM14 6L18 10']
+  ['check','チェック','できたらチェック','例　本を1ページ読む','M4 12L10 18L20 6'],
+  ['number','数字','数字で残す','例　3分だけ体を動かす','M5 20V10M12 20V4M19 20V14'],
+  ['text','文章','文章で残す','例　疑問を1つ調べる','M4 20L9 19L21 7L17 3L5 15ZM14 6L18 10']
  ];
  const form=h('form',{class:'goal-entry'});
- const kind=select('記録方法','type',methods.map(([id,label])=>[id,label]),c.type);
- kind.hidden=!existing;
+ const type=h('input',{type:'hidden',name:'type',value:c.type});
+ const name=field('目標名','name','text',c.name,{required:true,maxlength:120});
+ const methodButtons=methods.map(([id,label,full,example,path])=>{
+  const b=button('',()=>{
+   if(type.value===id)return;
+   type.value=id;
+   type.dispatchEvent(new Event('input',{bubbles:true}));
+  },'',{'aria-label':full});
+  b.append(drawing(icon(path)),label);
+  return b;
+ });
+ const choices=h('div',{class:'goal-choices',role:'group','aria-label':'記録方法'},methodButtons);
  const numberFields=h('div',{class:'goal-numbers'},field('目標の数値','targetValue','number',c.targetValue??'',{required:true,step:'any',inputmode:'decimal',placeholder:'例 3'}),field('単位','unit','text',c.unit,{required:true,maxlength:2000,placeholder:'例 分'}));
  const category=select('カテゴリ','category',[['その他','指定なし（その他）'],...categories.filter(x=>x!=='その他').map(x=>[x,x])],c.category);
- const categoryTitle=h('summary');
- function syncCategory(){
-  const val=form.elements.category.value;
-  categoryTitle.textContent=val==='その他'?'カテゴリを付ける（任意）':'カテゴリ　'+val;
- }
- category.addEventListener('change',syncCategory);
- const extra=h('details',{},h('summary',{},'詳細設定'),
+ const extra=h('details',{},h('summary',{},'詳細設定'),category,
   field('達成条件','description','text',c.description,{maxlength:2000}),
-  h('fieldset',{},h('legend',{},'予定曜日（予定外の日も記録できます）'),h('div',{class:'days'},['日','月','火','水','木','金','土'].map((d,i)=>h('label',{},h('input',{type:'checkbox',name:'scheduleDays',value:i,checked:c.scheduleDays.includes(i)}),d)))) ,
   field('行動のきっかけ（任意・通知は届きません）','cue','text',c.cue,{maxlength:2000}),
   existing?null:field('開始日','startDate','date',day,{required:true,min:state.meta.startDate,max:day}));
- const hint=h('p',{class:'muted'});
- function syncHint(){
-  const f=new FormData(form),days=f.getAll('scheduleDays').map(n=>'日月火水木金土'[n]);
-  hint.textContent=[existing?'':f.get('startDate')===day?'今日から':f.get('startDate')+'から',days.length===7?'毎日':days.join('・')||'曜日指定なし'].filter(Boolean).join(' ／ ');
- }
- const chooser=h('div',{class:'goal-methods'},h('p',{class:'muted'},'毎日の記録方法を選びます。'),
-  methods.map(([id,label,example,path])=>h('button',{type:'button',onclick:()=>{form.elements.type.value=id;openForm();}},drawing(icon(path)),h('span',{},label,h('small',{},example)),drawing(icon('M9 6L15 12L9 18',16)))),
-  h('small',{},'カテゴリは次の画面で必要なときだけ。'));
- function choose(){showDialog('どう記録する？',chooser);chooser.querySelector('button').focus()}
- function syncType(){
-  const type=form.elements.type.value;
-  numberFields.hidden=type!=='number';
+ const schedule=h('span');
+ const weekdays=h('details',{},h('summary',{},'予定曜日',schedule),
+  h('div',{class:'goal-week'},[1,2,3,4,5,6,0].map(i=>h('label',{},h('input',{type:'checkbox',name:'scheduleDays',value:i,checked:c.scheduleDays.includes(i)}),h('span',{},'日月火水木金土'[i])))),
+  h('small',{},'予定外の日も記録できます。'));
+ const art=h('div'),title=h('h3'),hint=h('small');
+ const preview=h('section',{class:'record-hero record-goal'},art,h('div',{},h('div',{class:'record-kicker'},'DAILY QUEST'),title,hint));
+ function update(){
+  const method=methods.find(m=>m[0]===type.value);
+  methodButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(method===methods[i])));
+  numberFields.hidden=type.value!=='number';
   numberFields.querySelectorAll('input').forEach(input=>input.disabled=numberFields.hidden);
-  syncHint();
+  const f=new FormData(form),days=f.getAll('scheduleDays').map(n=>'日月火水木金土'[n]);
+  schedule.textContent=days.length===7?'毎日':days.join('・')||'曜日指定なし';
+  name.querySelector('input').placeholder=method[3];
+  const label=f.get('name').trim();
+  title.textContent=label||'新しい目標';
+  const unit=f.get('unit')?.trim();
+  const numeric=type.value==='number'&&Number(f.get('targetValue'))>0&&unit;
+  hint.textContent=[schedule.textContent,numeric?f.get('targetValue')+unit+'以上':method[2],!existing&&f.get('startDate')!==day?f.get('startDate')+'から':''].filter(Boolean).join('　');
+  const spriteId=label?taskArt({name:label,category:f.get('category')}):[0,2,1][methods.indexOf(method)];
+  if(art.dataset.icon!==String(spriteId)){art.dataset.icon=spriteId;art.replaceChildren(drawing(sprite(spriteId)));}
  }
- function openForm(){
-  syncType();
-  showDialog(existing?'目標を編集':methods.find(m=>m[0]===form.elements.type.value)[1],form);
-  if(existing)dialog.append(goalActions(existing,form));else form.elements.namedItem('name').focus();
- }
- form.append(field('目標名','name','text',c.name,{required:true,maxlength:120,placeholder:'例　3分だけ体を動かす'}),kind,numberFields,
-  h('details',{},categoryTitle,category),extra,hint,
-  ...(existing?[h('p',{class:'muted'},'保存済みの記録には当時の条件が残ります。')]:[]),
-  h('p',{class:'error',role:'alert'}),h('button',{type:'submit',class:'primary'},existing?'変更を保存':'この目標を始める'),
-  ...(existing?[]:[button('選び直す',choose,'choose-again')]));
- syncCategory();
- kind.addEventListener('change',syncType);
- form.addEventListener('change',syncHint);
+ form.append(preview,name,type,h('div',{},'記録方法',choices),numberFields,
+  h('div',{class:'goal-options'},weekdays,extra),
+  h('p',{class:'error',role:'alert'}),h('button',{type:'submit',class:'primary'},existing?'変更を保存':'この目標を始める'));
+ form.addEventListener('input',update);
+ form.addEventListener('change',update);
+ update();
  form.addEventListener('invalid',e=>{const group=e.target.closest('details');if(group)group.open=true},true);
  form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const input={...(existing?{id:existing.id}:{}),name:f.get('name').trim(),category:f.get('category'),description:f.get('description'),type:f.get('type'),targetValue:f.get('type')==='number'?Number(f.get('targetValue')):null,unit:f.get('unit')?.trim()||'',outputRequired:false,scheduleDays:f.getAll('scheduleDays').map(Number),cue:f.get('cue'),startDate:f.get('startDate')};const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await commit(s=>{saveChallenge(s,input,day);s.meta.onboarded=true;},'目標を保存しました。');dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});
- if(existing||template.type)openForm();else choose();
+ showDialog(existing?'目標を編集':'目標を追加',form);
+ if(existing)dialog.append(goalActions(existing,form));
+ editorHeader();
 }
 function editRecord(c,date=day,record=null){
  const snap=record?.challengeSnapshot||c;
@@ -343,6 +348,9 @@ function editRecord(c,date=day,record=null){
  form.append(field('成果メモ','text','textarea',record?.text||'',{maxlength:100000,placeholder:'何でもOK!! 短い一言や感想、今の気持ち。何でもOK!!'}),h('p',{class:'error',role:'alert'}),submit);
  if(record)form.append(button('この記録を取消',()=>cancelRecord(record),'record-cancel'));
  form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await recordStep({challengeId:c.id,originalId:record?.id,localDate:f.get('localDate'),confirmed:snap.type!=='number',numericValue:snap.type==='number'?Number(f.get('numericValue')):null,text:f.get('text'),title:f.get('title')||''});dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});showDialog(record?'記録を編集':'一歩を記録',form);
+ editorHeader();
+}
+function editorHeader(){
  const close=dialog.querySelector('.dialoghead button');
  close.setAttribute('aria-label','閉じる');close.replaceChildren(drawing(icon('M6 6L18 18M18 6L6 18',18)));
  dialog.querySelector('.dialog-index').replaceChildren(h('small',{},'成長指数'),formatGrowth(growth(state.records)));
@@ -424,14 +432,17 @@ function renderCollection(main){
  switchView(false);
 }
 function goalActions(c,form){
- const changes=c.status==='active'?['paused','graduated','ended']:['active'];
+ const changes=c.status==='active'?['graduated','ended']:[];
  async function change(status){
   try{await commit(s=>setStatus(s,c.id,status,day),'状態を変更しました。');dialog.close();}
   catch(e){errorBox(form,e);}
  }
- const actions=h('div',{class:'actions'},button('履歴',()=>history(c)),
-  ...changes.map(status=>button(status==='active'?'再開':statusNames[status],()=>change(status))),
-  h('details',{},h('summary',{},'削除'),button('完全削除',()=>confirmAction('目標と記録の完全削除',`「${c.name}」と関連する${state.records.filter(r=>r.challengeId===c.id).length}件の記録・活動期間を削除します。成長指数も再計算され、元に戻せません。必要なら先に設定からバックアップしてください。`,()=>commit(s=>deleteChallenge(s,c.id),'目標と記録を削除しました。'),'完全に削除する'))));
+ const pause=c.status==='active';
+ const actions=h('div',{class:'goal-manage'},
+  button(pause?'この目標を休む':'再開',()=>pause?confirmAction('目標を休みますか？','これまでの記録は残ります。',()=>commit(s=>setStatus(s,c.id,'paused',day),'目標を休止しました。'),'休む'):change('active'),'goal-pause'),
+  h('details',{},h('summary',{},'履歴・その他の操作'),h('div',{class:'actions'},button('履歴',()=>history(c)),
+  ...changes.map(status=>button(statusNames[status],()=>change(status))),
+  h('details',{},h('summary',{},'削除'),button('完全削除',()=>confirmAction('目標と記録の完全削除',`「${c.name}」と関連する${state.records.filter(r=>r.challengeId===c.id).length}件の記録・活動期間を削除します。成長指数も再計算され、元に戻せません。必要なら先に設定からバックアップしてください。`,()=>commit(s=>deleteChallenge(s,c.id),'目標と記録を削除しました。'),'完全に削除する'))))));
  form.addEventListener('input',()=>{actions.hidden=true;});
  return actions;
 }
@@ -483,7 +494,7 @@ function renderSettings(main){
    return item;
   };
   main.append(h('div',{class:'setting-tiles'},['theme','data','install','growth'].map(row)),h('div',{class:'settings-group'},row('reset')),
-   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.12.0 ／ データ形式 v1')));
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.13.0 ／ データ形式 v1')));
   return;
  }
  const title=main.querySelector('h1');

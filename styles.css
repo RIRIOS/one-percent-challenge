@@ -60,21 +60,7 @@ body:has(.forest){background:#0c2423}
 .result-stats span{font-size:.8rem;margin-left:3px}
 .result-bottom{border-top:1px solid var(--line);font-size:.9rem}
 .result-open{margin-left:auto;flex:none;border:0;gap:3px;padding:8px 0 8px 5px}
-dialog:has(.goal-entry,.goal-methods){max-width:430px}
-.goal-methods{display:grid;gap:12px}
-.goal-methods p{margin:0}
-.goal-methods button{display:grid;grid-template-columns:24px 1fr 16px;gap:12px;text-align:left;align-items:center;background:var(--card);padding:16px 12px;font-weight:650}
-.goal-methods svg:first-child{color:var(--accent)}
-.goal-methods small{display:block;font-weight:400;margin-top:4px}
 .goal-numbers:not([hidden]){display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
-.goal-entry details{border-bottom:1px solid var(--line)}
-.goal-entry details:first-of-type{margin-top:16px}
-.goal-entry summary{cursor:pointer;padding:14px 0}
-.goal-entry details[open]{padding-bottom:14px}
-.goal-entry .muted{text-align:center;font-size:.88rem;margin-top:18px}
-.goal-entry button{width:100%;font-weight:600}
-.goal-entry .choose-again{border:0;color:var(--accent);margin-top:6px}
-.goal-entry fieldset{min-width:0}
 .settings-page{--danger:#ffa59b;max-width:570px;margin:auto}
 :root[data-theme=light] .settings-page{--danger:#ae2929}
 .settings-page>h2{font-size:.82rem;font-weight:600;color:var(--muted);margin:17px 4px 7px}
@@ -252,16 +238,16 @@ dialog.milestone{container-type:inline-size;width:min(100%,max(320px,53dvh),430p
 #setting-install>span{text-wrap:wrap}
 
 /* 記録の入力と編集 */
-dialog:has(.record-editor){--bg:#0c2423;--card:#163732;--line:#395b51;--muted:#bbd1c8;--accent:#c6fa65;--ink:#0b281c;--entry:#081f1e;--gold:#ffd882;--cancel:#efaba1;width:min(100%,430px);max-width:100%;height:100dvh;max-height:100dvh;padding:calc(12px + env(safe-area-inset-top)) clamp(14px,5vw,21px) calc(12px + env(safe-area-inset-bottom));border:0;overscroll-behavior:contain}
-:root[data-theme=light] dialog:has(.record-editor){--bg:#f2f7ef;--card:#e4f0dc;--line:#96ae96;--muted:#496553;--accent:#316628;--ink:white;--entry:white;--gold:#795410;--cancel:#a73127}
-@media(max-width:480px){dialog:has(.record-editor){border-radius:0}}
-@media(min-width:481px){dialog:has(.record-editor){max-height:min(94dvh,780px)}}
-dialog[open]:has(.record-editor){display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;gap:16px 4px}
-dialog:has(.record-editor) .dialoghead{flex-direction:row-reverse;justify-content:flex-end;gap:clamp(12px,6vw,32px)}
-dialog:has(.record-editor) .dialoghead button{display:grid;place-items:center;width:44px;height:44px;background:var(--card);border:0;border-radius:50%;padding:0}
-dialog:has(.record-editor) h2{margin:0;font-size:18px}
-dialog:has(.record-editor) .dialog-index{margin:0;text-align:right;font:bold 16px Arial;align-self:center;max-width:100px}
-dialog:has(.record-editor) .dialog-index small{display:block;font:12px system-ui}
+dialog:has(.record-editor,.goal-entry){--bg:#0c2423;--card:#163732;--line:#395b51;--muted:#bbd1c8;--accent:#c6fa65;--ink:#0b281c;--entry:#081f1e;--gold:#ffd882;--cancel:#efaba1;width:min(100%,430px);max-width:100%;height:100dvh;max-height:100dvh;padding:calc(12px + env(safe-area-inset-top)) clamp(14px,5vw,21px) calc(12px + env(safe-area-inset-bottom));border:0;overscroll-behavior:contain}
+:root[data-theme=light] dialog:has(.record-editor,.goal-entry){--bg:#f2f7ef;--card:#e4f0dc;--line:#96ae96;--muted:#496553;--accent:#316628;--ink:white;--entry:white;--gold:#795410;--cancel:#a73127}
+@media(max-width:480px){dialog:has(.record-editor,.goal-entry){border-radius:0}}
+@media(min-width:481px){dialog:has(.record-editor,.goal-entry){max-height:min(94dvh,780px)}}
+dialog[open]:has(.record-editor,.goal-entry){display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;gap:16px 4px}
+dialog:has(.record-editor,.goal-entry) .dialoghead{flex-direction:row-reverse;justify-content:flex-end;gap:clamp(12px,6vw,32px)}
+dialog:has(.record-editor,.goal-entry) .dialoghead button{display:grid;place-items:center;width:44px;height:44px;background:var(--card);border:0;border-radius:50%;padding:0}
+dialog:has(.record-editor,.goal-entry) h2{margin:0;font-size:18px}
+dialog:has(.record-editor,.goal-entry) .dialog-index{margin:0;text-align:right;font:bold 16px Arial;align-self:center;max-width:100px}
+dialog:has(.record-editor,.goal-entry) .dialog-index small{display:block;font:12px system-ui}
 .record-editor{grid-column:1/-1;display:flex;flex-direction:column;gap:12px;min-width:0;overflow-wrap:anywhere}
 .record-editor>*{flex:none}
 .record-editor label{margin:0 0 6px;font-size:14px;font-weight:650}
@@ -288,3 +274,36 @@ dialog:has(.record-editor) .dialog-index small{display:block;font:12px system-ui
 .record-editor textarea::placeholder{color:var(--muted)}
 .record-editor .primary{width:100%;justify-content:center;min-height:54px;font-size:18px;font-weight:750;box-shadow:0 4px color-mix(in srgb,var(--accent) 65%,var(--bg))}
 .record-editor .record-cancel{color:var(--cancel);border:0;font-size:14px;align-self:center}
+
+/* 目標の追加・編集 */
+.goal-entry,.goal-manage{grid-column:1/-1;min-width:0}
+.goal-entry{display:flex;flex-direction:column;gap:15px;font-size:14px}
+.goal-entry>*{flex:none;min-width:0}
+.goal-entry .record-goal{overflow-wrap:anywhere}
+.goal-entry .record-goal>div:first-child{display:flex;flex:none}
+.goal-entry label{margin:0 0 6px;font-weight:650}
+.goal-entry input:not([type=checkbox]),.goal-entry select{font-size:16px;background:var(--entry);min-width:0;min-height:47px}
+.goal-numbers>div{min-width:0}
+.goal-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:6px}
+.goal-choices button{display:grid;place-items:center;gap:4px;padding:8px 0;background:var(--card);font-size:13px;min-height:66px}
+.goal-choices button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent);font-weight:700}
+.goal-entry summary,.goal-manage summary{display:flex;align-items:center;gap:8px;min-height:50px;cursor:pointer;list-style:none}
+.goal-entry summary::-webkit-details-marker,.goal-manage summary::-webkit-details-marker{display:none}
+.goal-entry summary:after,.goal-manage summary:after{content:'＋';color:var(--muted);margin-left:auto}
+.goal-entry details[open]>summary:after,.goal-manage details[open]>summary:after{content:'−'}
+.goal-entry summary span{margin-left:auto;color:var(--muted);font-size:13px}
+.goal-entry summary span+*{margin:0}
+.goal-entry summary:has(span):after{margin-left:0}
+.goal-options details{border-bottom:1px solid var(--line)}
+.goal-options details[open]{padding-bottom:12px}
+.goal-options details>div+div{margin-top:10px}
+.goal-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.goal-week label{position:relative}
+.goal-week input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.goal-week span{display:grid;place-items:center;min-height:44px;background:var(--card);border-radius:8px}
+.goal-week input:checked+span{background:var(--accent);color:var(--ink)}
+.goal-week input:focus-visible+span{outline:2px solid var(--text)}
+.goal-entry .primary{margin-top:auto;min-height:52px;box-shadow:0 4px color-mix(in srgb,var(--accent) 65%,var(--bg));font-weight:750;font-size:16px}
+.goal-manage{font-size:14px;color:var(--muted)}
+.goal-pause{width:100%;border:0}
+.goal-manage .actions{margin:0}
