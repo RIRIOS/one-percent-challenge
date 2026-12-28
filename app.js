@@ -302,12 +302,51 @@ function editChallenge(existing=null,template={}) {
  form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const input={...(existing?{id:existing.id}:{}),name:f.get('name').trim(),category:f.get('category'),description:f.get('description'),type:f.get('type'),targetValue:f.get('type')==='number'?Number(f.get('targetValue')):null,unit:f.get('unit')?.trim()||'',outputRequired:false,scheduleDays:f.getAll('scheduleDays').map(Number),cue:f.get('cue'),startDate:f.get('startDate')};const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await commit(s=>{saveChallenge(s,input,day);s.meta.onboarded=true;},'目標を保存しました。');dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});
  if(existing||template.type)openForm();else choose();
 }
-function editRecord(c,date=day,record=null){const snap=record?.challengeSnapshot||c;const form=h('form',{},h('h3',{},snap.name),h('p',{class:'muted'},snap.description),field('記録日','localDate','date',record?.localDate||date,{required:true,min:state.meta.startDate,max:day}));
- if(snap.type==='number')form.append(field(`実績（${snap.unit}）・${snap.targetValue}以上で達成`,'numericValue','number',record?.numericValue??'',{required:true,min:0,step:'any'}));
+function editRecord(c,date=day,record=null){
+ const snap=record?.challengeSnapshot||c;
+ const numeric=snap.type==='number';
+ const condition=numeric?`クリア条件　${snap.targetValue}${snap.unit}以上`:'';
+ const goal=h('div',{class:'record-goal'},drawing(sprite(taskArt(snap))),
+  h('div',{},h('div',{class:'record-kicker'},'DAILY QUEST'),h('h3',{},snap.name),
+   condition&&h('small',{},condition),
+   snap.description&&snap.description!==snap.name&&!(numeric&&snap.description===snap.name.replace(snap.unit,snap.unit+'以上'))&&h('small',{},snap.description)));
+ const hero=h('section',{class:'record-hero'},goal);
+ const dateField=field('記録日','localDate','date',record?.localDate||date,{required:true,min:state.meta.startDate,max:day});
+ dateField.className='record-date';
+ const form=h('form',{class:'record-editor'},hero,dateField);
+ const submit=h('button',{type:'submit',class:'primary'});
+ function action(done){
+  submit.replaceChildren(...(done?[drawing(icon('M4 12L9 17L20 6',21)),'達成']:['記録を保存']));
+ }
+ if(numeric){
+  const status=h('span'),count=h('span'),fill=h('div');
+  hero.append(h('div',{class:'record-progress','aria-live':'polite'},status,count),h('div',{class:'record-meter','aria-hidden':'true'},fill));
+  const input=h('input',{type:'number',name:'numericValue',id:'numericValue',value:record?.numericValue??'',required:true,min:0,step:'any',inputmode:'decimal',placeholder:'0','aria-label':`実績（${snap.unit}）・${snap.targetValue}以上で達成`});
+  const target=snap.targetValue;
+  function update(){
+   const n=input.valueAsNumber,valid=Number.isFinite(n)&&n>=0,done=valid&&n>=target;
+   const left=valid&&!done?Number((target-n).toPrecision(12)):0;
+   status.textContent=!valid?'実績を入力':done?'クリア条件達成！':`あと ${left} ${snap.unit}で達成`;
+   count.textContent=`${valid?n:'—'} / ${target} ${snap.unit}`;
+   fill.style.width=(valid?Math.min(100,n/target*100):0)+'%';
+   action(done);
+  }
+  function adjust(delta){
+   const next=Math.max(0,(input.valueAsNumber||0)+delta);
+   input.value=Number(next.toPrecision(15));update();
+  }
+  form.append(h('div',{class:'record-stepper'},button('−',()=>adjust(-1),'',{'aria-label':'1'+snap.unit+'減らす'}),
+   h('div',{},input,h('span',{},snap.unit)),button('＋',()=>adjust(1),'',{'aria-label':'1'+snap.unit+'増やす'})));
+  input.addEventListener('input',update);update();
+ }else action(true);
  if(snap.type==='text')form.append(field('タイトル（任意）','title','text',record?.title||'',{maxlength:300}));
- form.append(field('成果メモ(何でもOK!!短い一言や感想、今の気持ち。何でもOK!!)','text','textarea',record?.text||'',{maxlength:100000}),h('p',{class:'error',role:'alert'}),h('button',{type:'submit',class:'primary'},'達成'));
- if(record)form.append(button('この記録を取消',()=>cancelRecord(record)));
+ form.append(field('成果メモ','text','textarea',record?.text||'',{maxlength:100000,placeholder:'何でもOK!! 短い一言や感想、今の気持ち。何でもOK!!'}),h('p',{class:'error',role:'alert'}),submit);
+ if(record)form.append(button('この記録を取消',()=>cancelRecord(record),'record-cancel'));
  form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await recordStep({challengeId:c.id,originalId:record?.id,localDate:f.get('localDate'),confirmed:snap.type!=='number',numericValue:snap.type==='number'?Number(f.get('numericValue')):null,text:f.get('text'),title:f.get('title')||''});dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});showDialog(record?'記録を編集':'一歩を記録',form);
+ const close=dialog.querySelector('.dialoghead button');
+ close.setAttribute('aria-label','閉じる');close.replaceChildren(drawing(icon('M6 6L18 18M18 6L6 18',18)));
+ dialog.querySelector('.dialog-index').replaceChildren(h('small',{},'成長指数'),formatGrowth(growth(state.records)));
+ dialog.scrollTop=0;
 }
 function cancelRecord(r){confirmAction('記録を取り消す','この記録を削除します。この日の最後の達成記録なら、成長指数も再計算されます。訂正であり、罰ではありません。',()=>commit(s=>removeRecord(s,r.id),'記録を取り消しました。'),'取り消す');}
 function dayRecords(date){const picker=field('日付を選ぶ','selectedDate','date',date,{min:state.meta.startDate,max:day});picker.querySelector('input').addEventListener('change',e=>{if(e.target.checkValidity()&&e.target.value)dayRecords(e.target.value);});const rows=[];for(const c of state.challenges){const r=state.records.find(r=>r.challengeId===c.id&&r.localDate===date);if(r||allowedDate(state,c,date,day)){rows.push(card(h('h3',{},r?.challengeSnapshot.name||c.name),h('p',{},r?(r.completed?'達成・保存済み':'実績を保存済み'):'記録なし'),button(r?'記録を編集':'記録を追加',()=>editRecord(c,date,r),'primary')));}}showDialog('日別の記録',picker,...(rows.length?rows:[h('p',{class:'empty'},'この日に活動中の目標はありません。')]));}
@@ -444,7 +483,7 @@ function renderSettings(main){
    return item;
   };
   main.append(h('div',{class:'setting-tiles'},['theme','data','install','growth'].map(row)),h('div',{class:'settings-group'},row('reset')),
-   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.11.0 ／ データ形式 v1')));
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.12.0 ／ データ形式 v1')));
   return;
  }
  const title=main.querySelector('h1');
