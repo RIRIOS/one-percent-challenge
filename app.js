@@ -64,7 +64,8 @@ function decorate(shell,index,header){
    h('span',{class:'journey-progress'},h('progress',{max:365,value:Math.min(365,n)}),pct>0&&pct<1?pct.toFixed(1)+'%':Math.floor(pct)+'%')));
   return;
  }
- if(!['home','collection','goals'].includes(page))return;
+ if(!['home','collection','goals','settings'].includes(page))return;
+ if(page==='settings')shell.classList.add('ropeway',settingsPage?'setting-detail':'setting-list');
  if(page==='goals')shell.classList.add('airport');
  if(page==='collection')shell.classList.add('journal');
  shell.classList.add('forest');
@@ -78,7 +79,7 @@ function decorate(shell,index,header){
  index.setAttribute('aria-label',index.getAttribute('aria-label')+'。累計 '+n+' 日達成');
 }
 function render(){document.documentElement.dataset.theme=state.meta.theme;if(!state.meta.onboarded){renderWelcome();return;}
- const index=button('',()=>go('growth'),'index'+(['home','collection','goals'].includes(page)?' home-index':''),{'aria-label':`成長指数 ${formatGrowth(growth(state.records))}。成長画面を開く`});index.append(h('span',{},'成長指数'),h('strong',{},formatGrowth(growth(state.records))));
+ const index=button('',()=>go('growth'),'index'+(['home','collection','goals','settings'].includes(page)?' home-index':''),{'aria-label':`成長指数 ${formatGrowth(growth(state.records))}。成長画面を開く`});index.append(h('span',{},'成長指数'),h('strong',{},formatGrowth(growth(state.records))));
  const header=h('header',{class:'header'},h('div',{class:'brand'},h('span',{},'1% CHALLENGE'),button('設定',()=>go('settings'))),index);
  const main=h('main',{},page==='growth'?null:h('h1',{tabindex:'-1'},{home:'今日の小さな一歩',collection:'成果',goals:'目標',settings:'設定'}[page]));
  ({home:renderHome,growth:renderGrowth,collection:renderCollection,goals:renderGoals,settings:renderSettings}[page])(main);
@@ -437,13 +438,13 @@ function renderSettings(main){
  if(!key){
   const row=id=>{
    const [label,path]=settingsItems[id];
-   const item=button(label,()=>openSetting(id),'settings-item',{id:'setting-'+id});
-   item.replaceChildren(drawing(icon(path)),h('span',{},label),...(id==='theme'?[h('small',{},themeLabel)]:[]),drawing(icon('M9 5L16 12L9 19',16)));
+   const item=button(label,()=>openSetting(id),'settings-item',{id:'setting-'+id,'aria-label':id==='install'?label:null});
+   const caption=id==='install'?['スマホの',h('span',{class:'install-action'},'ホーム画面に追加')]:label;
+   item.replaceChildren(drawing(icon(path)),h('span',{},caption),...(id==='theme'?[h('small',{},themeLabel)]:[]),drawing(icon('M9 5L16 12L9 19',16)));
    return item;
   };
-  const group=(...ids)=>h('div',{class:'settings-group'},ids.map(row));
-  main.append(h('h2',{},'表示'),group('theme'),h('h2',{},'記録の管理'),group('data'),h('h2',{},'使い方'),group('install','growth'),group('reset'),
-   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.6.0 ／ データ形式 v1')));
+  main.append(h('div',{class:'setting-tiles'},['theme','data','install','growth'].map(row)),h('div',{class:'settings-group'},row('reset')),
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.11.0 ／ データ形式 v1')));
   return;
  }
  const title=main.querySelector('h1');
