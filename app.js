@@ -64,11 +64,12 @@ function decorate(shell,index,header){
    h('span',{class:'journey-progress'},h('progress',{max:365,value:Math.min(365,n)}),pct>0&&pct<1?pct.toFixed(1)+'%':Math.floor(pct)+'%')));
   return;
  }
- if(page!=='home')return;
+ if(page!=='home'&&page!=='collection')return;
+ if(page==='collection')shell.classList.add('journal');
  shell.classList.add('forest');
  const n=achievedDates(state.records).length;
  const scene=h('div',{class:'scene','data-time':daylight()},
-  header.querySelector('.brand'),h('span',{class:'place'},'日本'));
+  header.querySelector('.brand'),page==='home'&&h('span',{class:'place'},'日本'));
  header.prepend(scene);
  const strong=index.querySelector('strong');
  if(strong.textContent.length>8)strong.classList.add('long-score');
@@ -76,7 +77,7 @@ function decorate(shell,index,header){
  index.setAttribute('aria-label',index.getAttribute('aria-label')+'。累計 '+n+' 日達成');
 }
 function render(){document.documentElement.dataset.theme=state.meta.theme;if(!state.meta.onboarded){renderWelcome();return;}
- const index=button('',()=>go('growth'),'index'+(page==='home'?' home-index':''),{'aria-label':`成長指数 ${formatGrowth(growth(state.records))}。成長画面を開く`});index.append(h('span',{},'成長指数'),h('strong',{},formatGrowth(growth(state.records))));
+ const index=button('',()=>go('growth'),'index'+(['home','collection'].includes(page)?' home-index':''),{'aria-label':`成長指数 ${formatGrowth(growth(state.records))}。成長画面を開く`});index.append(h('span',{},'成長指数'),h('strong',{},formatGrowth(growth(state.records))));
  const header=h('header',{class:'header'},h('div',{class:'brand'},h('span',{},'1% CHALLENGE'),button('設定',()=>go('settings'))),index);
  const main=h('main',{},page==='growth'?null:h('h1',{tabindex:'-1'},{home:'今日の小さな一歩',collection:'成果',goals:'目標',settings:'設定'}[page]));
  ({home:renderHome,growth:renderGrowth,collection:renderCollection,goals:renderGoals,settings:renderSettings}[page])(main);
@@ -317,33 +318,70 @@ function renderGrowth(main){const dates=achievedDates(state.records),data=series
  const next=new Date(month+'-01T12:00:00');next.setMonth(next.getMonth()+1);for(const d of dateRange(month+'-01',addDays(today(next),-1))){const done=dates.includes(d);grid.append(button(`${Number(d.slice(-2))}${done?' ✓':''}`,()=>dayRecords(d),`${done?'done ':''}${d===day?'today':''}`,{disabled:d<state.meta.startDate||d>day,'aria-label':`${d} ${done?'達成':'記録を見る'}`}));}cal.append(grid,h('small',{},'✓ 達成した日 ／ 日付を選ぶと補記・訂正できます。'));main.append(cal,button('日付を指定して記録',()=>dayRecords(day)));
 
 }
-function summaryCard(c){
+function summaryCard(c,openDiary){
  const st=stats(state.records,c.id,day);
  const metric=(label,n)=>h('div',{},h('small',{},label),h('strong',{},n,h('span',{},'日')));
  const totals=Object.entries(st.units).map(([unit,n])=>n.toLocaleString('ja-JP')+unit);
  if(st.texts)totals.push('文章 '+st.texts+'件');
- const open=button('履歴を見る',()=>history(c),'result-open',{'aria-label':c.name+'の履歴を見る'});
+ const open=button('',()=>openDiary(c.id),'result-open',{'aria-label':c.name+'の日記を見る'});
  open.append(drawing(icon('M9 6L15 12L9 18',16)));
  return h('section',{class:'card result'},
   h('h2',{},drawing(sprite(taskArt(c))),c.name),
   h('div',{class:'result-stats'},metric('累計達成',st.days),metric('直近7日',st.week),metric('今月',st.month)),
-  h('div',{class:'result-bottom'},totals.length?h('span',{},'合計 '+totals.join(' ・ ')):null,open));
+  totals.length?h('div',{class:'result-bottom'},'合計 '+totals.join(' ・ ')):null,open);
 }
 function history(c){const rows=state.records.filter(r=>r.challengeId===c.id).sort((a,b)=>b.localDate.localeCompare(a.localDate));showDialog('個別履歴',h('h3',{},c.name),h('p',{class:'muted'},'数値は各日の実績を新しい順に表示します。単位が異なる実績は合算しません。'),...(rows.length?rows.map(recordCard):[h('p',{},'まだ記録はありません。')]));}
 function recordCard(r){return card(h('div',{class:'row between'},h('small',{},r.localDate),h('span',{class:'badge'},r.completed?'達成':'実績')),h('h3',{},r.title||r.challengeSnapshot.name),h('small',{},`${r.challengeSnapshot.category} ／ ${r.challengeSnapshot.name}`),r.numericValue!==null?h('p',{class:'metric'},`${r.numericValue} ${r.challengeSnapshot.unit}`):null,r.text?h('p',{class:'output'},r.text):null,button('詳細・編集',()=>editRecord(state.challenges.find(c=>c.id===r.challengeId),r.localDate,r)));}
 function renderCollection(main){
- const summaries=h('div',{'aria-label':'目標別の記録'},state.challenges.map(summaryCard));
- const records=h('div',{hidden:true});
- const byGoal=button('目標別',()=>switchView(false));
- const byDate=button('すべての記録',()=>switchView(true));
+ const summaries=h('div',{'aria-label':'目標別の記録'},state.challenges.map(c=>summaryCard(c,openDiary)));
+ const records=h('div',{hidden:true}),list=h('div');
+ const goal=select('目標','filterGoal',[['','すべて'],...state.challenges.map(c=>[c.id,c.name])],'');
+ const search=field('内容を検索','search','search','');
+ const input=search.querySelector('input'),filter=goal.querySelector('select');
+ input.placeholder='内容を検索';
+ const byGoal=button('実績',()=>switchView(false)),byDate=button('日記',()=>switchView(true));
+ byGoal.prepend(drawing(icon(paths[1],18)));byDate.prepend(drawing(icon(paths[2],18)));
+ let offset=0;
  function switchView(all){
-  if(all&&!list.hasChildNodes())update();records.hidden=!all;summaries.hidden=all;
+  records.hidden=!all;summaries.hidden=all;
+  main.closest('.journal')?.classList.toggle('diary',all);
   byGoal.setAttribute('aria-pressed',String(!all));byDate.setAttribute('aria-pressed',String(all));
+  if(all)update();
  }
+ function openDiary(id){
+  input.value='';filter.value=id;offset=0;switchView(true);
+  window.scrollTo(0,0);byDate.focus({preventScroll:true});
+ }
+ function update(){
+  const q=input.value.trim().toLocaleLowerCase();
+  const rows=state.records.filter(r=>(!filter.value||r.challengeId===filter.value)&&
+   [r.text,r.title,r.challengeSnapshot.name,r.challengeSnapshot.category,r.localDate,(r.numericValue??'')+r.challengeSnapshot.unit].join(' ').toLocaleLowerCase().includes(q))
+   .sort((a,b)=>b.localDate.localeCompare(a.localDate)||b.createdAt.localeCompare(a.createdAt));
+  const units=Object.create(null);
+  for(const r of rows)if(r.numericValue!==null)units[r.challengeSnapshot.unit]=(units[r.challengeSnapshot.unit]||0)+r.numericValue;
+  list.replaceChildren(h('small',{},[rows.length+'件',...Object.entries(units).map(([u,n])=>'合計 '+n.toLocaleString('ja-JP')+u)].join(' ・ ')));
+  if(!rows.length)list.append(h('p',{class:'empty'},state.records.length?'一致する記録はありません。':'まだ記録はありません。'));
+  let date='';
+  for(const r of rows.slice(offset,offset+3)){
+   if(date!==r.localDate){date=r.localDate;list.append(h('h2',{},date.replace(/-/g,' / ')));}
+   const c=state.challenges.find(c=>c.id===r.challengeId);
+   const edit=button('詳細・編集',()=>editRecord(c,r.localDate,r));
+   const entry=card(h('div',{class:'row between'},h('h3',{},drawing(sprite(taskArt(c))),r.challengeSnapshot.name),
+    h('small',{},r.completed?'達成':'実績')),r.title&&h('strong',{},r.title),
+    r.text&&h('p',{class:'output'},r.text),h('div',{class:'row between'},
+    h('span',{class:'metric'},r.numericValue===null?'':r.numericValue+' '+r.challengeSnapshot.unit),edit));
+   list.append(entry);
+  }
+  function move(n){offset+=n;update();list.scrollIntoView({block:'start'});}
+  if(rows.length>3)list.append(h('div',{class:'row between'},button('前へ',()=>move(-3),'',{disabled:offset===0}),
+   (offset/3+1)+' / '+Math.ceil(rows.length/3),button('次へ',()=>move(3),'',{disabled:offset+3>=rows.length})));
+ }
+ function reset(){offset=0;update();}
+ filter.addEventListener('change',reset);input.addEventListener('input',reset);
+ records.append(h('div',{class:'journal-search'},search,goal),list);
  main.append(h('div',{class:'result-switch',role:'group','aria-label':'成果の表示'},byGoal,byDate),summaries,records);
  switchView(false);
- const controls=h('div',{class:'grid'},select('チャレンジ','filterGoal',[['','すべて'],...state.challenges.map(c=>[c.id,c.name])],''),select('カテゴリ','filterCategory',[['','すべて'],...categories.map(c=>[c,c])],''));const search=field('内容を検索','search','search','');const list=h('div');
- const update=()=>{const goal=controls.querySelector('#filterGoal').value,cat=controls.querySelector('#filterCategory').value,q=search.querySelector('input').value.toLocaleLowerCase();const rows=state.records.filter(r=>(!goal||r.challengeId===goal)&&(!cat||r.challengeSnapshot.category===cat)&&[r.text,r.title,r.challengeSnapshot.name,r.numericValue??'',r.challengeSnapshot.unit].join(' ').toLocaleLowerCase().includes(q)).sort((a,b)=>b.localDate.localeCompare(a.localDate)||b.createdAt.localeCompare(a.createdAt));const units=Object.create(null);for(const r of rows)if(r.numericValue!==null)units[r.challengeSnapshot.unit]=(units[r.challengeSnapshot.unit]||0)+r.numericValue;list.replaceChildren(h('p',{class:'muted'},`${rows.length}件`),...Object.entries(units).map(([u,n])=>h('p',{},`絞り込み内の累計：${n.toLocaleString('ja-JP')} ${u}`)),...(rows.length?rows.map(recordCard):[h('p',{class:'empty'},'まだ成果はありません。小さな記録から始めましょう。')]));};controls.addEventListener('change',update);search.addEventListener('input',update);records.append(controls,search,list);}
+}
 function renderGoals(main){main.append(h('p',{class:'muted'},`進行中 ${state.challenges.filter(c=>c.status==='active').length} / 4件。停止・卒業しても履歴は残ります。`),button('目標を追加',()=>editChallenge(),'primary'));for(const c of state.challenges){main.append(card(h('div',{class:'row between'},h('h2',{},c.name),h('span',{class:'badge'},statusNames[c.status])),h('p',{class:'muted'},`${c.category} ／ ${typeNames[c.type]} ／ ${c.description}`),h('div',{class:'actions'},button('目標を編集',()=>editChallenge(c)),button('履歴',()=>history(c)),...(c.status==='active'?['paused','graduated','ended']:['active']).map(status=>button(status==='active'?'再開':statusNames[status],()=>act(s=>setStatus(s,c.id,status,day),'状態を変更しました。'))),button('完全削除',()=>confirmAction('目標と記録の完全削除',`「${c.name}」と関連する${state.records.filter(r=>r.challengeId===c.id).length}件の記録・活動期間を削除します。成長指数も再計算され、元に戻せません。必要なら先に設定からバックアップしてください。`,()=>commit(s=>deleteChallenge(s,c.id),'目標と記録を削除しました。'),'完全に削除する')))));}}
 function downloadBackup(){const blob=new Blob([exportBackup(state)],{type:'application/json'}),url=URL.createObjectURL(blob),a=h('a',{href:url,download:`1-percent-backup-${day}.json`});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('バックアップファイルの保存先を確認してください。');}
 const settingsItems={

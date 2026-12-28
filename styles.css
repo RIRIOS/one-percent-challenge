@@ -184,3 +184,29 @@ dialog.milestone{container-type:inline-size;width:min(100%,max(320px,53dvh),430p
 .trip summary,.history-plot summary{cursor:pointer;padding:12px 0}
 .history-plot{margin:0 0 12px}
 @media(max-width:360px){.trip{margin-inline:-12px}}
+
+/* 成果 */
+.journal .scene{height:calc(clamp(210px,66vw,480px) + env(safe-area-inset-top));background-image:linear-gradient(#001c3959,transparent 25%,transparent 85%,var(--pine)),var(--view);--view:url('./fuji.webp');background-size:100% 100%,201% 201%;background-position:center,0 0}
+.journal.diary .scene{--view:url('./cabin.webp')}
+.journal .scene[data-time=day]{background-position:center,100% 0}
+.journal .scene[data-time=sunset]{background-position:center,0 100%}
+.journal .scene[data-time=night]{background-position:center,100% 100%}
+.journal .home-index{position:relative;margin-top:-16px;border-color:#bafa83}
+.journal .result-switch{border:1px solid var(--line);margin:10px 0;padding:2px}
+.journal .result-switch button{display:flex;justify-content:center;align-items:center;gap:8px;font-size:16px;font-weight:700}
+.journal .result{position:relative;padding:14px;margin:10px 0}
+.journal .result h2{padding-right:24px;margin:0;font-size:16px}
+.journal .result-open{position:absolute;inset:0;width:100%;height:100%;justify-content:end;padding:0 12px 70px 0}
+.journal .result-stats{margin:12px 0 0}
+.journal .result-stats small{font-size:12px}
+.journal .result-bottom{margin-top:10px;padding-top:8px;justify-content:end}
+.journal-search{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin-bottom:10px}
+.journal-search>*{min-width:0}
+.journal-search label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.journal-search :is(input,select){width:100%;min-width:0;margin:0}
+.diary main h2{font-size:15px;color:var(--accent);margin:14px 0 6px}
+.diary main h3{display:flex;align-items:center;gap:8px;font-size:16px;margin:0}
+.diary main .art{width:26px;flex:none}
+.diary main .card{padding:12px;margin-bottom:10px}
+.diary main .metric{font-size:17px}
+.diary main .card button{color:var(--accent);font-size:14px;border:none}
