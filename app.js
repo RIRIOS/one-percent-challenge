@@ -30,7 +30,7 @@ function daylight(hour=new Date().getHours()){
  return hour<5||hour>=19?'night':hour<10?'morning':hour<16?'day':'sunset';
 }
 function refreshScene(){
- const scene=root.querySelector('.forest .scene');
+ const scene=root.querySelector('.forest .scene,.journey-home');
  if(scene && scene.dataset.time!==daylight())scene.dataset.time=daylight();
 }
 
@@ -54,6 +54,16 @@ function decorate(shell,index,header){
   b.setAttribute('aria-label',b.textContent);
   b.replaceChildren(drawing(icon(paths[i])),h('span',{},nav[i]));
  });
+ if(page==='growth'){
+  shell.classList.add('journey-home');
+  shell.dataset.time=daylight();
+  const n=achievedDates(state.records).length, pct=Math.min(100,n*100/365);
+  index.classList.add('home-index');
+  if(index.querySelector('strong').textContent.length>8)index.querySelector('strong').classList.add('long-score');
+  index.append(h('span',{class:'days'},n>365?'累計 '+n+' 日達成':n+' / 365 日',
+   h('span',{class:'journey-progress'},h('progress',{max:365,value:Math.min(365,n)}),pct>0&&pct<1?pct.toFixed(1)+'%':Math.floor(pct)+'%')));
+  return;
+ }
  if(page!=='home')return;
  shell.classList.add('forest');
  const n=achievedDates(state.records).length;
