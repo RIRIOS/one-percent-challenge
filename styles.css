@@ -210,3 +210,16 @@ dialog.milestone{container-type:inline-size;width:min(100%,max(320px,53dvh),430p
 .diary main .card{padding:12px;margin-bottom:10px}
 .diary main .metric{font-size:17px}
 .diary main .card button{color:var(--accent);font-size:14px;border:none}
+
+.airport .scene{--sky:url('./airport-night.jpg');background-image:linear-gradient(#00172e44,transparent 35%,transparent 84%,var(--pine)),var(--sky);background-position:center;background-size:cover;height:calc(min(68vw,544px) + env(safe-area-inset-top))}
+.airport .scene[data-time=morning]{--sky:url('./airport-morning.jpg')}
+.airport .scene[data-time=day]{--sky:url('./airport-day.jpg')}
+.airport .scene[data-time=sunset]{--sky:url('./airport-sunset.jpg')}
+.airport .home-index{position:relative;margin-top:-16px;border-color:#bafa83}
+.goal-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.goal-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;min-height:112px;background:var(--card);border-radius:13px;padding:10px 6px;font-size:clamp(13px,3.6vw,16px);line-height:1.4;overflow-wrap:anywhere}
+.goal-tile .art{width:38px;height:38px}
+.goal-tile strong,.goal-tile small{max-width:100%}
+.goal-tile small{font-size:12px}
+.goal-add{border:1.5px dashed var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg));font-weight:700}
+.past-goals summary{text-align:center;color:var(--muted);padding:16px 0;font-size:14px;cursor:pointer}
