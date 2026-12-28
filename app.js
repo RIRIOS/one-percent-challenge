@@ -1,5 +1,5 @@
 import {journey} from './journey.js';
-import {today,addDays,daysBetween,weekday,dateRange} from './modules/dates.js';
+import {today,addDays,weekday,dateRange} from './modules/dates.js';
 import {growth,formatGrowth,achievedDates,series,stats} from './modules/growth.js';
 import {freshState,categories,saveChallenge,setStatus,saveRecord,removeRecord,deleteChallenge,allowedDate} from './modules/records.js';
 import {readDB,writeDB} from './modules/db.js';
@@ -26,18 +26,13 @@ const sprites=[
 ['................','................','................','...kk......kk...','..kbbk....kbbk..','.kpbwk....kwbpk.','kkpbwkkkkkkwbpkk','kwpbwsssssswbpwk','kspbwwwwwwwwbpsk','kkpbwkkkkkkwbpkk','.kpbwk....kwbpk.','..kbbk....kbbk..','...kk......kk...','................','................','................'],
 ['.......y........','....kkkkkk...y..','...kyyyyyyk.....','..kywwyyyyyk....','..kywyyyyyyk....','y.kyyyyyyyyk..y.','..kyyyyyyyyk....','...kyywwyyk.....','....kywwyk......','....kywwyk......','....kkkkkk......','....kssssk......','....kwwwwk......','.....kssk.......','......kk........','................']];
 function sprite(i){let colors={k:'#10172b',w:'#fff9df',r:'#e84b48',p:'#ff9c76',b:'#49adff',y:'#ffc737',s:'#92aacf'};return '<svg class="art" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">'+sprites[i].map((r,y)=>[...r].map((v,x)=>v==='.'?'':'<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+colors[v]+'"/>').join('')).join('')+'</svg>'}
-function landscape(){
-let s='<svg class="scene" viewBox="0 0 128 116" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"><defs><linearGradient id="qhsky" x2="0" y2="1"><stop stop-color="#0a2533"/><stop offset=".5" stop-color="#216574"/><stop offset=".74" stop-color="#ffbe77"/><stop offset="1" stop-color="#194f47"/></linearGradient></defs><path fill="url(#qhsky)" d="M0 0H128V116H0Z"/>';
-const rect=(x,y,w,h,c)=>s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
-for(let i=0;i<34;i++)rect(i*37%128,16+i*17%52,i%4?.55:1,.65,'#fff8c8');
-for(let i=0;i<11;i++){let w=Math.round(Math.sqrt(121-(i*2-10)**2));rect(64-w,69+i*2,2*w,2,'#fff1ad')}
-for(let [x,y] of [[3,62],[87,68],[31,75],[106,53]]){rect(x,y,21,1,'#f9cf9e');rect(x+6,y-2,9,2,'#ffdfab')}
-for(let j=0;j<3;j++)for(let x=0;x<128;x+=3){let y=Math.round(78+j*8+Math.sin(x*.12+j*4)*5+Math.cos(x*.25)*2+Math.min(x,128-x)*.14);rect(x,y,3,116-y,['#507e79','#276362','#123e3c'][j])}
-for(let x of [1,9,19,28,38,90,101,109,119,127]){let h=13+(Math.abs(x-64)-20)*.62;let y=Math.round(102-h);rect(x-1,y,3,110-y,'#0d302e');for(let n=0;n<6;n++)rect(x-1-n,y+n*4,3+n*2,5,n%2?'#123b32':'#195342')}
-for(let x=0;x<128;x+=5){let y=100+Math.round(3*Math.sin(x/8));rect(x,y,5,20,'#0c2423');rect(x,y,5,2,'#5eaa50');rect(x,y+2,5,2,'#307040')}
-for(let [x,y,w,h,c] of [[48,90,28,11,'#512f26'],[50,91,24,9,'#a86138'],[55,93,5,8,'#40292a'],[65,92,6,5,'#ffdf68'],[68,92,1,5,'#b26031'],[70,78,3,8,'#563c39'],[71,74,3,2,'#ffe6b5'],[74,71,4,2,'#ffe6b5']])rect(x,y,w,h,c);
-for(let i=0;i<6;i++){rect(45+2*i,89-2*i,34-4*i,2,'#743831');rect(45+2*i,88-2*i,34-4*i,1,'#f18a4d')}
-return s+'</svg>'}
+function daylight(hour=new Date().getHours()){
+ return hour<5||hour>=19?'night':hour<10?'morning':hour<16?'day':'sunset';
+}
+function refreshScene(){
+ const scene=root.querySelector('.forest .scene');
+ if(scene && scene.dataset.time!==daylight())scene.dataset.time=daylight();
+}
 
 // Only locally constructed artwork passes through this parser.
 function drawing(svg){
@@ -62,11 +57,13 @@ function decorate(shell,index,header){
  if(page!=='home')return;
  shell.classList.add('forest');
  const n=achievedDates(state.records).length;
- header.prepend(drawing(landscape()));
+ const scene=h('div',{class:'scene','data-time':daylight()},
+  header.querySelector('.brand'),h('span',{class:'place'},'日本'));
+ header.prepend(scene);
  const strong=index.querySelector('strong');
- if(strong.textContent.length>8)strong.style.fontSize='clamp(32px,12vw,64px)';
- strong.replaceChildren(strong.textContent.replace('%',''),h('small',{},'%'));
- header.append(h('div',{class:'days'},'累計 '+n+' 日達成　·　'+(daysBetween(state.meta.startDate,day)+1)+'日目'));
+ if(strong.textContent.length>8)strong.classList.add('long-score');
+ index.append(h('span',{class:'days'},'累計 '+n+' 日達成'));
+ index.setAttribute('aria-label',index.getAttribute('aria-label')+'。累計 '+n+' 日達成');
 }
 function render(){document.documentElement.dataset.theme=state.meta.theme;if(!state.meta.onboarded){renderWelcome();return;}
  const index=button('',()=>go('growth'),'index'+(page==='home'?' home-index':''),{'aria-label':`成長指数 ${formatGrowth(growth(state.records))}。成長画面を開く`});index.append(h('span',{},'成長指数'),h('strong',{},formatGrowth(growth(state.records))));
@@ -224,7 +221,7 @@ function renderHome(main){
  if(!active.length)main.append(card(h('p',{},'進行中の目標はありません。'),button('目標を追加',()=>editChallenge(),'primary')));
  for(const c of active){
   const r=rows.get(c.id),snap=r?.challengeSnapshot||c;
-  const details=[snap.type==='number'?(r?r.numericValue+' / ':'')+snap.targetValue+snap.unit:'',
+  const details=[snap.type==='number'?((r?.numericValue??0)+' / ')+snap.targetValue+snap.unit:'',
    snap.description!==c.name?snap.description:'',c.cue,!c.scheduleDays.includes(weekday(day))?'予定外':'',r&&!r.completed?'実績を保存済み':''].filter(Boolean);
   const action=button('',async()=>{
    if(r||c.type!=='check'){editRecord(c,day,r);return}
@@ -232,9 +229,9 @@ function renderHome(main){
    catch(e){notify(e.message)}
   },'quest-action',{'aria-label':r?'記録を編集':'今日の記録','aria-describedby':'goal-'+active.indexOf(c)});
   const title=h('h2',{id:'goal-'+active.indexOf(c)},c.name,r?.completed?h('span',{class:'sr'},' 達成済み'):null);
-  action.append(h('span',{class:'tick','aria-hidden':'true'},r?.completed?'✓':r?'…':''));
+  action.append(h('span',{class:'tick','aria-hidden':'true'},r?.completed?'✓':r?'…':'＋'));
   main.append(h('section',{class:'card quest'+(r?.completed?' cleared':''),'data-id':c.id},
-   drawing(sprite(taskArt(c))),h('div',{},title,details.length?h('small',{},details.join(' · ')):null),action));
+   drawing(sprite(taskArt(c))),h('div',{},title,h('small',{},r?.completed?'達成済み':details.join(' · ')||'今日の記録')),action));
  }
 }
 function editChallenge(existing=null,template={}) {
@@ -396,8 +393,8 @@ function renderSettings(main){
   main.append(card(h('h2',{},'すべての記録を削除'),h('p',{},'目標・記録・設定が消え、元に戻せません。必要な記録は先に保存してください。'),button('バックアップを保存',downloadBackup),h('div',{class:'actions danger-zone'},button('すべてのデータを初期化',()=>{const input=field('確認のため「初期化」と入力','resetConfirm');showDialog('初期化の再確認',h('p',{},'全目標・全記録・設定を削除します。元に戻せません。先にバックアップを保存してください。'),button('バックアップを保存',downloadBackup),input,h('p',{class:'error',role:'alert'}),button('データを削除して初期化',async()=>{if(input.querySelector('input').value!=='初期化'){errorBox(dialog,new Error('「初期化」と入力してください。'));return;}try{await commit(s=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,freshState(day));},'初期化しました。');page='home';dialog.close();render();}catch(e){errorBox(dialog,e);}}));}))));
  }
 }
-function refreshDay(){const current=today();if(current!==day){day=current;month=day.slice(0,7);if(state)render();if(dialog.open){dialog.querySelectorAll('input[type=date]').forEach(el=>el.max=day);notify('日付が変わりました。記録日を確認してください。');}}}
+function refreshDay(){refreshScene();const current=today();if(current!==day){day=current;month=day.slice(0,7);if(state)render();if(dialog.open){dialog.querySelectorAll('input[type=date]').forEach(el=>el.max=day);notify('日付が変わりました。記録日を確認してください。');}}}
 async function start(){try{const saved=await readDB();if(saved){state=validateBackup(saved);revision=saved.revision||0;}else state=freshState();render();}catch(e){root.replaceChildren(h('main',{class:'onboarding'},h('h1',{},'データを読み込めませんでした'),h('p',{},e.message),h('p',{},'データは削除していません。端末の日付・ブラウザ設定を確認してください。'),button('再試行',start,'primary')));}}
-window.addEventListener('focus',refreshDay);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay();});setInterval(refreshDay,12300);
+window.addEventListener('pageshow',refreshDay);window.addEventListener('focus',refreshDay);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay();});setInterval(refreshDay,12300);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)notify('更新を準備しました。入力を保存し、すべてのアプリのタブを閉じて開き直すと反映されます。');});});navigator.serviceWorker.addEventListener('controllerchange',()=>{const el=document.querySelector('#offlineStatus');if(el)el.textContent='オフライン対応が有効です。';});}).catch(()=>notify('オフラインの準備ができませんでした。HTTPSまたはlocalhostで起動してください。'));
 await start();

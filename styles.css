@@ -10,14 +10,23 @@ body:has(.forest){background:#0c2423}
 .brand{font:italic 900 18px Arial,sans-serif;letter-spacing:-.6px}
 .brand b,.tabs button[aria-current=page]{color:var(--accent)}
 .brand button{display:grid;place-items:center;border:none;padding:0;width:44px}
-.forest .header{isolation:isolate;background:var(--pine);color:white;border:0;padding:calc(5px + env(safe-area-inset-top)) 16px 0;min-height:calc(clamp(278px,78vw,354px) + env(safe-area-inset-top));overflow:hidden}
-.scene{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.forest .brand b,.forest .index small{color:var(--leaf)}
-.home-index{margin:0 auto;text-align:center;padding:3px 0;line-height:1.1}
-.home-index span{color:white;font-size:14px;font-weight:700;letter-spacing:.13em}
-.home-index strong{display:block;font:900 clamp(48px,17vw,80px)/1.09 Arial,sans-serif;letter-spacing:-.065em;margin:3px 0;position:relative}
-.home-index small{font-size:.54em;margin-left:5px}
-.days{text-align:center;font-weight:650;font-size:13px}
+.forest .header{position:relative;background:var(--pine);color:white;border:0;padding:0 0 4px}
+.forest .scene{position:relative;height:calc(clamp(228px,min(82vw,39svh),440px) + env(safe-area-inset-top));background:#133451 url('./japan.jpg') no-repeat;background-size:200.5% 227%;background-position:0 8%}
+.scene[data-time=day]{background-position:100% 8%}
+.scene[data-time=sunset]{background-position:0 97.5%}
+.scene[data-time=night]{background-position:100% 97.5%}
+.forest .brand{position:relative;top:calc(env(safe-area-inset-top) + 4px);height:44px;justify-content:center;font:1000 clamp(19px,5.8vw,32px) Arial,sans-serif;letter-spacing:-.04em;text-shadow:0 3px #122528,2px 0 #122528,-2px 0 #122528,0 -2px #122528;paint-order:stroke fill;-webkit-text-stroke:3px #122528}
+.forest .brand b{color:var(--leaf)}
+.forest .brand button{position:absolute;right:3%;background:#082726ce;border-radius:12px;color:white}
+.place{position:absolute;left:9%;top:38%;background:#07322c;border:2px solid var(--leaf);border-radius:8px;padding:2px 10px;font-weight:bold;font-size:13px}
+.place:before{content:'';display:inline-block;width:9px;height:9px;margin-right:8px;background:radial-gradient(#07322c 25%,var(--leaf) 30%);border-radius:50% 50% 0 50%;transform:rotate(45deg)}
+.forest .home-index{display:grid;grid-template-columns:56% 44%;margin:4px auto 0;width:92%;max-width:544px;border:2px solid #78aa79;background:#0a2620;color:#c9fa57;text-align:center;padding:5px 0;line-height:1.1;border-radius:8px}
+.home-index span{font-size:14px;font-weight:700;color:white}
+.home-index strong{grid-column:1;font:900 clamp(26px,8.3vw,43px)/1.1 monospace;letter-spacing:-.055em}
+.home-index strong.long-score{font-size:clamp(18px,6vw,32px)}
+.home-index .days{grid-area:1/2/3/3;align-self:center;color:inherit;border-left:2px solid #78aa79;font-size:clamp(13px,4vw,19px);padding:8px 0}
+.forest .tick{border-color:var(--accent);border-radius:9px}
+.cleared small{color:var(--accent)}
 .forest main{max-width:580px;margin:auto;padding:16px 18px calc(108px + env(safe-area-inset-bottom))}
 .forest h1{font-size:18px;display:flex;justify-content:space-between;align-items:center;margin:0 2px 12px}
 .forest h1 span{color:var(--accent);font:bold 16px Arial}
@@ -37,12 +46,6 @@ body:has(.forest){background:#0c2423}
 .spark{position:absolute;left:50%;top:50%;width:7px;height:7px;pointer-events:none}
 #notice{pointer-events:none;width:max-content;text-align:center}
 @media(prefers-reduced-motion:no-preference){.shine{animation:forestPop .44s ease-out}@keyframes forestPop{40%{transform:scale(1.05);color:var(--leaf)}}}
-@media(min-width:540px){.forest .header{min-height:370px}.home-index{padding-top:12px}}
-@media(max-height:540px){.forest .header{min-height:0;padding-bottom:8px}.forest .scene,.forest .days{display:none}.forest .home-index{margin:0;display:flex;align-items:center;gap:12px}.forest .home-index strong{font-size:30px}}
-.forest .header button{color:white}
-.forest .days{text-align:center;position:relative;width:fit-content;margin:0 auto;background:#0a303ec9;border-radius:20px;padding:4px 12px}
-.forest .home-index strong{font-size:clamp(44px,16vw,76px)}
-.forest .home-index strong:has(small){max-width:100%}
 .result-switch{display:flex;border-radius:14px;background:var(--card);padding:4px;margin:16px 0 18px}
 .result-switch button{flex:1;white-space:nowrap;border:none;font-size:.9rem;padding:6px 2px;color:var(--muted)}
 .result-switch [aria-pressed=true]{background:var(--accent);color:var(--ink);font-weight:700}
