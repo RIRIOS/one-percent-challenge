@@ -627,7 +627,7 @@ function renderSettings(main){
    return item;
   };
   main.append(h('div',{class:'setting-tiles'},['theme','data','install','growth'].map(row)),h('div',{class:'settings-group'},row('reset')),
-   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.15.4 ／ データ形式 v1')));
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.15.5 ／ データ形式 v1')));
   return;
  }
  const title=main.querySelector('h1');
@@ -669,5 +669,10 @@ function renderSettings(main){
 function refreshDay(){refreshScene();const current=today();if(current!==day){day=current;month=day.slice(0,7);if(state)render();if(dialog.open){const report=dialog.querySelector('.week-report');if(report){report.dispatchEvent(new Event('daychange'));return;}dialog.querySelectorAll('input[type=date]').forEach(el=>el.max=day);notify('日付が変わりました。記録日を確認してください。');}}}
 async function start(){try{const saved=await readDB();if(saved){state=validateBackup(saved);revision=saved.revision||0;}else state=freshState();render();}catch(e){root.replaceChildren(h('main',{class:'onboarding'},h('h1',{},'データを読み込めませんでした'),h('p',{},e.message),h('p',{},'データは削除していません。端末の日付・ブラウザ設定を確認してください。'),button('再試行',start,'primary')));}}
 window.addEventListener('pageshow',refreshDay);window.addEventListener('focus',refreshDay);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay();});setInterval(refreshDay,12300);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)notify('更新を準備しました。入力を保存し、すべてのアプリのタブを閉じて開き直すと反映されます。');});});navigator.serviceWorker.addEventListener('controllerchange',()=>{const el=document.querySelector('#offlineStatus');if(el)el.textContent='オフライン対応が有効です。';});}).catch(()=>notify('オフラインの準備ができませんでした。HTTPSまたはlocalhostで起動してください。'));
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>{
+ let controlled=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+ if(controlled)notify('更新しました。入力を保存してから再読み込みしてください。');
+ controlled=true;
+ const el=document.querySelector('#offlineStatus');if(el)el.textContent='オフライン対応が有効です。';});}).catch(()=>notify('オフラインの準備ができませんでした。HTTPSまたはlocalhostで起動してください。'));
 await start();
