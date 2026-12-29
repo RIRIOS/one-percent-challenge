@@ -14,8 +14,9 @@ function notify(msg){clearTimeout(noticeTimer);document.querySelector('#notice')
 function errorBox(parent,error){let box=parent.querySelector('.error');if(!box){box=h('p',{class:'error',role:'alert'});parent.prepend(box);}box.textContent=error.message||String(error);}
 async function commit(fn,message){if(busy)throw new Error('保存中です。少し待ってから再試行してください。');busy=true;try{const next=structuredClone(state);fn(next);next.meta.updatedAt=new Date().toISOString();const rev=await writeDB(next,revision);state=next;revision=rev;render();if(message)notify(message);}finally{busy=false;}}
 async function act(fn,msg){try{await commit(fn,msg);}catch(e){notify(e.message);}}
-let settingsPage='';
-function go(next){settingsPage='';page=next;render();window.scrollTo(0,0);document.querySelector('main h1')?.focus();}
+let settingsPage='',diaryView=null;
+const formatTotal=n=>n.toLocaleString('ja-JP',{maximumSignificantDigits:15});
+function go(next){diaryView=null;settingsPage='';page=next;render();window.scrollTo(0,0);document.querySelector('main h1')?.focus();}
 function showDialog(title,...nodes){dialog.replaceChildren(h('div',{class:'dialoghead'},h('h2',{id:'dialog-title'},title),button('閉じる',()=>dialog.close())),h('p',{class:'dialog-index'},`成長指数 ${formatGrowth(growth(state.records))}`),...nodes);dialog.setAttribute('aria-labelledby','dialog-title');if(!dialog.open)dialog.showModal();}
 function confirmAction(title,message,fn,label='実行する'){const error=h('p',{class:'error',role:'alert'});showDialog(title,h('p',{},message),error,button(label,async e=>{const control=e.currentTarget;control.disabled=true;try{await fn();dialog.close();}catch(err){error.textContent=err.message;control.disabled=false;}},'primary'));}
 const icon=(d,size=22)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
@@ -67,6 +68,7 @@ function decorate(shell,index,header){
   return;
  }
  if(!['home','collection','goals','settings'].includes(page))return;
+ if(page==='home')shell.classList.add('home-page');
  if(page==='settings')shell.classList.add('ropeway',settingsPage?'setting-detail':'setting-list');
  if(page==='goals')shell.classList.add('airport');
  if(page==='collection')shell.classList.add('journal');
@@ -87,6 +89,10 @@ function render(){document.documentElement.dataset.theme=state.meta.theme;if(!st
  ({home:renderHome,growth:renderGrowth,collection:renderCollection,goals:renderGoals,settings:renderSettings}[page])(main);
  root.replaceChildren(h('div',{class:'shell'},header,main,h('nav',{class:'tabs','aria-label':'メインメニュー'},[['home','ホーム'],['growth','成長'],['collection','成果'],['goals','目標']].map(([key,label])=>button(label,()=>go(key),'',{'aria-current':page===key?'page':null})))));
  decorate(root.firstElementChild,index,header);
+ if(page==='collection'&&diaryView){
+  root.firstElementChild.classList.add('diary');
+  window.scrollTo(0,diaryView.y);
+ }
 }
 function renderWelcome(choose=false,focus=false){
  const scene=h('div',{class:'scene','data-time':daylight()},h('div',{class:'flight-brand'},h('b',{},'1%'),' CHALLENGE'));
@@ -214,6 +220,7 @@ function dailyFinale(count){
 }
 async function recordStep(input){
  const previous=state.records.find(r=>input.originalId?r.id===input.originalId:r.challengeId===input.challengeId&&r.localDate===input.localDate);
+ if(previous&&!input.originalId)throw new Error('この日にはすでに記録があります。既存の記録を編集してください。');
  const first=!state.records.some(r=>r.localDate===day&&r.completed);
  let result;
  await commit(s=>{result=saveRecord(s,input,day)});
@@ -263,7 +270,7 @@ function renderHome(main){
  for(const c of active){
   const r=rows.get(c.id),snap=r?.challengeSnapshot||c;
   const details=[snap.type==='number'?((r?.numericValue??0)+' / ')+snap.targetValue+snap.unit:'',
-   snap.description!==c.name?snap.description:'',c.cue,!c.scheduleDays.includes(weekday(day))?'予定外':'',r&&!r.completed?'実績を保存済み':''].filter(Boolean);
+   snap.description!==c.name&&!(snap.description===templates[1].description&&snap.category==='運動')?snap.description:'',c.cue,c.scheduleDays.length&&!c.scheduleDays.includes(weekday(day))?'予定外':'',r&&!r.completed?'実績を保存済み':''].filter(Boolean);
   const action=button('',async()=>{
    if(r||c.type!=='check'){editRecord(c,day,r);return}
    try{await recordStep({challengeId:c.id,localDate:day,confirmed:true,numericValue:null,text:'',title:''})}
@@ -297,8 +304,10 @@ function editChallenge(existing=null,template={}) {
  const choices=h('div',{class:'goal-choices',role:'group','aria-label':'記録方法'},methodButtons);
  const numberFields=h('div',{class:'goal-numbers'},field('目標の数値','targetValue','number',c.targetValue??'',{required:true,step:'any',inputmode:'decimal',placeholder:'例 3'}),field('単位','unit','text',c.unit,{required:true,maxlength:2000,placeholder:'例 分'}));
  const category=select('カテゴリ','category',[['その他','指定なし（その他）'],...categories.filter(x=>x!=='その他').map(x=>[x,x])],c.category);
+ // The original starter preset stored a redundant fixed three-minute description.
+ const initialDescription=c.description===templates[1].description&&c.category==='運動'?'':c.description;
  const extra=h('details',{},h('summary',{},'詳細設定'),category,
-  field('達成条件','description','text',c.description,{maxlength:2000}),
+  field('達成条件','description','text',initialDescription,{maxlength:2000}),
   field('行動のきっかけ（任意・通知は届きません）','cue','text',c.cue,{maxlength:2000}),
   existing?null:field('開始日','startDate','date',day,{required:true,min:state.meta.startDate,max:day}));
  const schedule=h('span');
@@ -342,11 +351,26 @@ function editRecord(c,date=day,record=null){
  const goal=h('div',{class:'record-goal'},drawing(sprite(taskArt(snap))),
   h('div',{},h('div',{class:'record-kicker'},'DAILY QUEST'),h('h3',{},snap.name),
    condition&&h('small',{},condition),
-   snap.description&&snap.description!==snap.name&&!(numeric&&snap.description===snap.name.replace(snap.unit,snap.unit+'以上'))&&h('small',{},snap.description)));
+   !(numeric&&snap.description===templates[1].description&&snap.category==='運動')&&snap.description&&snap.description!==snap.name&&!(numeric&&snap.description===snap.name.replace(snap.unit,snap.unit+'以上'))&&h('small',{},snap.description)));
  const hero=h('section',{class:'record-hero'},goal);
  const dateField=field('記録日','localDate','date',record?.localDate||date,{required:true,min:state.meta.startDate,max:day});
  dateField.className='record-date';
  const form=h('form',{class:'record-editor'},hero,dateField);
+ const dateInput=dateField.querySelector('input');
+ const conflict=h('div',{class:'date-conflict',hidden:true,role:'alert'});
+ function checkDate(){
+  const found=!record&&state.records.find(r=>r.challengeId===c.id&&r.localDate===dateInput.value);
+  conflict.hidden=!found;
+  submit.disabled=!!found;
+  conflict.replaceChildren();
+  if(found)conflict.append(h('p',{},'この日にはすでに記録があります。既存の記録を開くと、入力中の内容は破棄されます。'),
+   button('既存の記録を編集',()=>editRecord(c,found.localDate,found)),
+   button('元の日付に戻す',()=>{dateInput.value=date;checkDate();dateInput.focus();}));
+  return !found;
+ }
+ form.append(conflict);
+ dateInput.addEventListener('input',checkDate);
+ dateInput.addEventListener('change',checkDate);
  const submit=h('button',{type:'submit',class:'primary'});
  function action(done){
   submit.replaceChildren(...(done?[drawing(icon('M4 12L9 17L20 6',21)),'達成']:['記録を保存']));
@@ -375,7 +399,7 @@ function editRecord(c,date=day,record=null){
  if(snap.type==='text')form.append(field('タイトル（任意）','title','text',record?.title||'',{maxlength:300}));
  form.append(field('成果メモ','text','textarea',record?.text||'',{maxlength:100000,placeholder:'何でもOK!! 短い一言や感想、今の気持ち。何でもOK!!'}),h('p',{class:'error',role:'alert'}),submit);
  if(record)form.append(button('この記録を取消',()=>cancelRecord(record),'record-cancel'));
- form.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(form);const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await recordStep({challengeId:c.id,originalId:record?.id,localDate:f.get('localDate'),confirmed:snap.type!=='number',numericValue:snap.type==='number'?Number(f.get('numericValue')):null,text:f.get('text'),title:f.get('title')||''});dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});showDialog(record?'記録を編集':'一歩を記録',form);
+ form.addEventListener('submit',async e=>{e.preventDefault();if(!checkDate())return;const f=new FormData(form);const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await recordStep({challengeId:c.id,originalId:record?.id,localDate:f.get('localDate'),confirmed:snap.type!=='number',numericValue:snap.type==='number'?Number(f.get('numericValue')):null,text:f.get('text'),title:f.get('title')||''});dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});showDialog(record?'記録を編集':'一歩を記録',form);
  editorHeader();
 }
 function editorHeader(){
@@ -397,6 +421,7 @@ function weekReport(date,goal=state.challenges[0],individual=false){
  const done=new Set(achievedDates(week)),byId=new Map(week.filter(r=>r.localDate===date).map(r=>[r.challengeId,r]));
  const tasks=state.challenges.filter(c=>byId.has(c.id)||allowedDate(state,c,date,day));
  const panel=h('div',{class:'week-report airport'});
+ panel.addEventListener('daychange',()=>shift(date));
  const hero=h('div',{class:'scene','data-time':daylight()},h('div',{class:'flight-brand'},h('b',{},'1%'),' CHALLENGE'));
  const body=h('div',{class:'week-body'});
  const tab=(name,on,path)=>button([drawing(icon(path,18)),name],()=>shift(date,goal,on),'',{'aria-pressed':String(on===individual),disabled:on&&!goal});
@@ -409,7 +434,7 @@ function weekReport(date,goal=state.challenges[0],individual=false){
  const picker=h('input',{type:'date',id:'selectedDate',min,max:day,value:date,'aria-label':'日付を選ぶ',onChange:e=>{if(e.target.value&&e.target.checkValidity())shift(e.target.value);}});
  const range=h('div',{class:'week-range'},button('前週',()=>shift(addDays(date,-7)),'',{disabled:start<=min}),picker,button('翌週',()=>shift(addDays(date,7)),'',{disabled:end>=day}));
  const strip=h('div',{class:'week-strip'},dateRange(start,end).map(d=>button([h('small',{},dow(d)),h('strong',{},Number(d.slice(8))),h('i',{})],()=>shift(d,goal,false),done.has(d)?'hit':'',{'aria-label':d+(done.has(d)?' 達成':'')+' 日別の記録','aria-pressed':String(d===date),disabled:d<min||d>day})));
- const totals=individual?Object.entries(stats(week,goal.id,date).units).map(([u,n])=>'計'+n.toLocaleString('ja-JP')+u):[];
+ const totals=individual?Object.entries(stats(week,goal.id,date).units).map(([u,n])=>'計'+formatTotal(n)+u):[];
  const summary=individual?[done.size+'日達成',...totals].join(' ・ '):tasks.filter(c=>byId.get(c.id)?.completed).length+' / '+tasks.length+' 達成';
  body.append(nav,pivot,range,strip,h('div',{class:'week-stats'},h('span',{},individual?label(start)+'〜'+label(end):'この日の目標'),h('b',{},summary)));
  const row=(c,d,r)=>{
@@ -461,7 +486,7 @@ function renderGrowth(main){const dates=achievedDates(state.records),data=series
 function summaryCard(c,openDiary){
  const st=stats(state.records,c.id,day);
  const metric=(label,n)=>h('div',{},h('small',{},label),h('strong',{},n,h('span',{},'日')));
- const totals=Object.entries(st.units).map(([unit,n])=>n.toLocaleString('ja-JP')+unit);
+ const totals=Object.entries(st.units).map(([unit,n])=>formatTotal(n)+unit);
  if(st.texts)totals.push('文章 '+st.texts+'件');
  const open=button('',()=>openDiary(c.id),'result-open',{'aria-label':c.name+'の日記を見る'});
  open.append(drawing(icon('M9 6L15 12L9 18',16)));
@@ -480,8 +505,10 @@ function renderCollection(main){
  input.placeholder='内容を検索';
  const byGoal=button('実績',()=>switchView(false)),byDate=button('日記',()=>switchView(true));
  byGoal.prepend(drawing(icon(paths[1],18)));byDate.prepend(drawing(icon(paths[2],18)));
- let offset=0;
+ let offset=diaryView?.offset||0;
+ if(diaryView){input.value=diaryView.query;filter.value=diaryView.goal;}
  function switchView(all){
+  if(!all)diaryView=null;
   records.hidden=!all;summaries.hidden=all;
   main.closest('.journal')?.classList.toggle('diary',all);
   byGoal.setAttribute('aria-pressed',String(!all));byDate.setAttribute('aria-pressed',String(all));
@@ -496,15 +523,19 @@ function renderCollection(main){
   const rows=state.records.filter(r=>(!filter.value||r.challengeId===filter.value)&&
    [r.text,r.title,r.challengeSnapshot.name,r.challengeSnapshot.category,r.localDate,(r.numericValue??'')+r.challengeSnapshot.unit].join(' ').toLocaleLowerCase().includes(q))
    .sort((a,b)=>b.localDate.localeCompare(a.localDate)||b.createdAt.localeCompare(a.createdAt));
+  offset=Math.min(offset,Math.max(0,Math.floor((rows.length-1)/3)*3));
   const units=Object.create(null);
   for(const r of rows)if(r.numericValue!==null)units[r.challengeSnapshot.unit]=(units[r.challengeSnapshot.unit]||0)+r.numericValue;
-  list.replaceChildren(h('small',{},[rows.length+'件',...Object.entries(units).map(([u,n])=>'合計 '+n.toLocaleString('ja-JP')+u)].join(' ・ ')));
+  list.replaceChildren(h('small',{},[rows.length+'件',...Object.entries(units).map(([u,n])=>'合計 '+formatTotal(n)+u)].join(' ・ ')));
   if(!rows.length)list.append(h('p',{class:'empty'},state.records.length?'一致する記録はありません。':'まだ記録はありません。'));
   let date='';
   for(const r of rows.slice(offset,offset+3)){
    if(date!==r.localDate){date=r.localDate;list.append(h('h2',{},date.replace(/-/g,' / ')));}
    const c=state.challenges.find(c=>c.id===r.challengeId);
-   const edit=button('詳細・編集',()=>editRecord(c,r.localDate,r));
+   const edit=button('詳細・編集',()=>{
+    diaryView={query:input.value,goal:filter.value,offset,y:window.scrollY};
+    editRecord(c,r.localDate,r);
+   });
    const entry=card(h('div',{class:'row between'},h('h3',{},drawing(sprite(taskArt(c))),r.challengeSnapshot.name),
     h('small',{},r.completed?'達成':'実績')),r.title&&h('strong',{},r.title),
     r.text&&h('p',{class:'output'},r.text),h('div',{class:'row between'},
@@ -519,7 +550,7 @@ function renderCollection(main){
  filter.addEventListener('change',reset);input.addEventListener('input',reset);
  records.append(h('div',{class:'journal-search'},search,goal),list);
  main.append(h('div',{class:'result-switch',role:'group','aria-label':'成果の表示'},byGoal,byDate),summaries,records);
- switchView(false);
+ switchView(!!diaryView);
 }
 function goalActions(c,form){
  const changes=c.status==='active'?['graduated','ended']:[];
@@ -555,7 +586,16 @@ function renderGoals(main){
  const past=state.challenges.filter(c=>c.status!=='active');
  if(past.length)main.append(h('details',{class:'past-goals'},h('summary',{},'休止・卒業・終了した目標（'+past.length+'）'),h('div',{class:'goal-board'},past.map(tile))));
 }
-function downloadBackup(){const blob=new Blob([exportBackup(state)],{type:'application/json'}),url=URL.createObjectURL(blob),a=h('a',{href:url,download:`1-percent-backup-${day}.json`});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('バックアップファイルの保存先を確認してください。');}
+// For large files require an explicit read step before parsing. Use the same schema checks.
+const largeBackup=20*1024*1024;
+async function readBackupFile(file){
+ const text=await file.text();
+ if(file.size<=largeBackup)return parseBackup(text,day);
+ let data;
+ try{data=JSON.parse(text);}catch{throw new Error('JSONを読み取れません。既存データは変更していません。');}
+ return validateBackup(data,day);
+}
+function downloadBackup(){const blob=new Blob([exportBackup(state)],{type:'application/json'}),url=URL.createObjectURL(blob),a=h('a',{href:url,download:`1-percent-backup-${day}.json`});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);if(blob.size>largeBackup){notify('大容量のため、復元時はメモリに余裕のある端末をご利用ください。');return;}notify('バックアップファイルの保存先を確認してください。');}
 const settingsItems={
  theme:['テーマ','M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z'],
  data:['バックアップと復元','M12 3L3 6V12Q4 18 12 22Q20 18 21 12V6ZM8 12L11 15L16 9'],
@@ -584,7 +624,7 @@ function renderSettings(main){
    return item;
   };
   main.append(h('div',{class:'setting-tiles'},['theme','data','install','growth'].map(row)),h('div',{class:'settings-group'},row('reset')),
-   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.15.0 ／ データ形式 v1')));
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.15.1 ／ データ形式 v1')));
   return;
  }
  const title=main.querySelector('h1');
@@ -605,7 +645,17 @@ function renderSettings(main){
  }else if(key==='growth'){
   main.append(card(h('h2',{},'達成した日は前回の1.01倍'),h('p',{},'100%から始まり、1日達成で101%、2日達成で102.01%になります。'),h('p',{},'同じ日に何件達成しても加算は1回。休んだ日は変わりません。'),h('p',{class:'muted'},'取消や日付の訂正後は記録から再計算します。実際の能力を測る数値ではありません。')));
  }else if(key==='data'){
- const file=h('input',{type:'file',id:'backupFile',accept:'.json,application/json'});file.addEventListener('change',async()=>{const f=file.files[0];if(!f)return;try{if(f.size>20*1024*1024)throw new Error('バックアップは20MB以下にしてください。');const imported=parseBackup(await f.text(),day);showDialog('バックアップを復元',h('p',{},`目標 ${imported.challenges.length}件、記録 ${imported.records.length}件、活動期間 ${imported.periods.length}件。現在のデータをすべて置き換えます。マージや自動同期は行いません。`),h('p',{},'先に現在のバックアップを保存してください。'),button('現在のバックアップを保存',downloadBackup),h('p',{class:'error',role:'alert'}),button('全置換して復元',async()=>{try{await commit(s=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,imported);},'復元しました。');month=day.slice(0,7);dialog.close();}catch(e){errorBox(dialog,e);}},'primary'));}catch(e){notify(e.message);}finally{file.value='';}});
+ const file=h('input',{type:'file',id:'backupFile',accept:'.json,application/json'});file.addEventListener('change',async()=>{const f=file.files[0];if(!f)return;
+ file.value='';
+ async function preview(){
+ try{
+ const imported=await readBackupFile(f);showDialog('バックアップを復元',h('p',{},`目標 ${imported.challenges.length}件、記録 ${imported.records.length}件、活動期間 ${imported.periods.length}件。現在のデータをすべて置き換えます。マージや自動同期は行いません。`),h('p',{},'先に現在のバックアップを保存してください。'),button('現在のバックアップを保存',downloadBackup),h('p',{class:'error',role:'alert'}),button('全置換して復元',async()=>{try{await commit(s=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,imported);},'復元しました。');month=day.slice(0,7);dialog.close();}catch(e){errorBox(dialog,e);}},'primary'));}catch(e){if(dialog.open)errorBox(dialog,e);else notify(e.message);}
+ }
+ if(f.size>largeBackup){
+  const read=button('内容を確認する',async()=>{read.disabled=true;try{await preview();}finally{read.disabled=false;}},'primary');
+  showDialog('大容量のバックアップ',h('p',{},(f.size/1024/1024).toFixed(1)+' MB のファイルです。端末の空きメモリによっては読み込めないことがあります。内容を確認するだけでは記録は変更されません。'),h('p',{class:'error',role:'alert'}),read);
+ }else await preview();
+ });
 
   main.append(card(h('h2',{},'記録を守る'),h('p',{},'記録はこの端末だけに保存されます。機種変更やブラウザのデータ消去の前に、コピーを保存してください。'),button('バックアップを保存',downloadBackup,'primary'),h('p',{class:'muted'},'個人の文章を含むため、信頼できる場所に保存してください。')),
    card(h('h2',{},'記録を復元'),h('p',{},'復元すると、今ある記録がすべて置き換わります。ファイルを選んだ後に件数を確認できます。'),h('label',{for:'backupFile'},'JSONバックアップを選択して復元'),file));
@@ -613,7 +663,7 @@ function renderSettings(main){
   main.append(card(h('h2',{},'すべての記録を削除'),h('p',{},'目標・記録・設定が消え、元に戻せません。必要な記録は先に保存してください。'),button('バックアップを保存',downloadBackup),h('div',{class:'actions danger-zone'},button('すべてのデータを初期化',()=>{const input=field('確認のため「初期化」と入力','resetConfirm');showDialog('初期化の再確認',h('p',{},'全目標・全記録・設定を削除します。元に戻せません。先にバックアップを保存してください。'),button('バックアップを保存',downloadBackup),input,h('p',{class:'error',role:'alert'}),button('データを削除して初期化',async()=>{if(input.querySelector('input').value!=='初期化'){errorBox(dialog,new Error('「初期化」と入力してください。'));return;}try{await commit(s=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,freshState(day));},'初期化しました。');page='home';dialog.close();render();}catch(e){errorBox(dialog,e);}}));}))));
  }
 }
-function refreshDay(){refreshScene();const current=today();if(current!==day){day=current;month=day.slice(0,7);if(state)render();if(dialog.open){dialog.querySelectorAll('input[type=date]').forEach(el=>el.max=day);notify('日付が変わりました。記録日を確認してください。');}}}
+function refreshDay(){refreshScene();const current=today();if(current!==day){day=current;month=day.slice(0,7);if(state)render();if(dialog.open){const report=dialog.querySelector('.week-report');if(report){report.dispatchEvent(new Event('daychange'));return;}dialog.querySelectorAll('input[type=date]').forEach(el=>el.max=day);notify('日付が変わりました。記録日を確認してください。');}}}
 async function start(){try{const saved=await readDB();if(saved){state=validateBackup(saved);revision=saved.revision||0;}else state=freshState();render();}catch(e){root.replaceChildren(h('main',{class:'onboarding'},h('h1',{},'データを読み込めませんでした'),h('p',{},e.message),h('p',{},'データは削除していません。端末の日付・ブラウザ設定を確認してください。'),button('再試行',start,'primary')));}}
 window.addEventListener('pageshow',refreshDay);window.addEventListener('focus',refreshDay);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay();});setInterval(refreshDay,12300);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)notify('更新を準備しました。入力を保存し、すべてのアプリのタブを閉じて開き直すと反映されます。');});});navigator.serviceWorker.addEventListener('controllerchange',()=>{const el=document.querySelector('#offlineStatus');if(el)el.textContent='オフライン対応が有効です。';});}).catch(()=>notify('オフラインの準備ができませんでした。HTTPSまたはlocalhostで起動してください。'));

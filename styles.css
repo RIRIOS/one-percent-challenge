@@ -382,3 +382,18 @@ dialog:has(.week-report) .dialoghead button:after{content:'×';font:26px Arial}
 .week-act{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:11px;color:var(--accent)}
 .week-row.add .week-act{background:var(--accent);color:var(--ink)}
 .week-more{width:100%;margin:16px 0;color:var(--accent)}
+
+.record-editor .date-conflict:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.date-conflict p{width:100%;margin:0}
+.date-conflict button{flex:1 1 140px;padding:8px;font-size:14px}
+.date-conflict button:last-child{color:var(--accent)}
+@media (orientation:landscape) and (max-height:540px){
+ .home-page .scene{height:calc(clamp(62px,22svh,110px) + env(safe-area-inset-top));background-size:200.5% auto;background-position-y:20%}
+ .home-page .scene:is([data-time=sunset],[data-time=night]){background-position-y:76%}
+ .home-page .place{left:3%;top:calc(10px + env(safe-area-inset-top));font-size:11px;padding:1px 5px}
+ .home-page .home-index{padding:2px 0;margin-top:0}
+ .home-page .home-index strong{font-size:26px}
+ .home-page .home-index .days{font-size:14px}
+ .home-page main{padding-top:5px}
+ .home-page main h1{margin-bottom:5px;font-size:16px}
+}
