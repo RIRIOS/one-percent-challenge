@@ -397,3 +397,13 @@ dialog:has(.week-report) .dialoghead button:after{content:'×';font:26px Arial}
  .home-page main{padding-top:5px}
  .home-page main h1{margin-bottom:5px;font-size:16px}
 }
+
+/* Keep the square four-scene artwork proportional on larger screens. */
+@media (min-width:600px) and (min-height:541px){
+ .home-page .scene{
+  width:92%;max-width:544px;margin-inline:auto;
+  height:auto;aspect-ratio:5/4;
+  background-size:200.5% auto;background-position-y:9%;
+ }
+ .home-page .scene:is([data-time=sunset],[data-time=night]){background-position-y:92%}
+}
