@@ -30,7 +30,7 @@ function daylight(hour=new Date().getHours()){
  return hour<5||hour>=19?'night':hour<10?'morning':hour<16?'day':'sunset';
 }
 function refreshScene(){
- const scene=root.querySelector('.forest .scene,.journey-home');
+ const scene=root.querySelector('.forest .scene,.journey-home,.boarding .scene');
  if(scene && scene.dataset.time!==daylight())scene.dataset.time=daylight();
 }
 
@@ -86,7 +86,33 @@ function render(){document.documentElement.dataset.theme=state.meta.theme;if(!st
  root.replaceChildren(h('div',{class:'shell'},header,main,h('nav',{class:'tabs','aria-label':'メインメニュー'},[['home','ホーム'],['growth','成長'],['collection','成果'],['goals','目標']].map(([key,label])=>button(label,()=>go(key),'',{'aria-current':page===key?'page':null})))));
  decorate(root.firstElementChild,index,header);
 }
-function renderWelcome(){root.replaceChildren(h('main',{class:'onboarding'},h('p',{class:'eyebrow'},'1% CHALLENGE'),h('h1',{class:'hero'},'小さな一歩を、\n自分のペースで。'),h('p',{},'1日に1つできたら、成長指数が1%増えます。休んでも減りません。いつでも再開できます。'),card(h('p',{},'成長指数は努力を見える形にした象徴的な数値です。能力を測ったり、採点したりするものではありません。'),h('p',{class:'muted'},'記録はこの端末のブラウザに保存されます。データ消去や端末故障に備えてバックアップしてください。個人情報や日記は無理に共有しないでください。')),h('h2',{},'最初の目標を1つ選ぶ'),...templates.map(t=>card(h('h3',{},t.name),button('この目標で始める',()=>editChallenge(null,t),'primary'))),button('自分で目標を作る',()=>editChallenge())));}
+function renderWelcome(choose=false,focus=false){
+ const scene=h('div',{class:'scene','data-time':daylight()},h('div',{class:'flight-brand'},h('b',{},'1%'),' CHALLENGE'));
+ const title=h('h1',{tabindex:'-1'},choose?'最初の目標を選ぼう':'小さな一歩で、世界一周。');
+ const body=h('div',{class:'departure'});
+ if(choose){
+  body.append(h('strong',{},'FIRST QUEST'),title);
+  for(const t of templates){
+   const pick=button(t.name,()=>editChallenge(null,t),'pick');
+   pick.prepend(drawing(sprite(taskArt(t))));
+   pick.append(h('span',{'aria-hidden':true},'›'));
+   body.append(pick);
+  }
+  body.append(button('自分で目標を作る',()=>editChallenge(),'custom-goal'),button('戻る',()=>renderWelcome(false,true),'flight-back'));
+ }else{
+  const ticket=h('div',{class:'boarding-pass'},h('strong',{},'BOARDING PASS'),
+   h('div',{class:'flight-route'},'日本',h('span',{'aria-hidden':true},h('i',{},'✈︎')),'世界一周'),
+   h('div',{class:'flight-days'},'累計365日達成の旅'));
+  body.append(title,h('p',{},'その日最初の達成で、成長指数が1%アップ。',h('br'),'休んだ日も、積み重ねは減りません。'),
+   ticket,button('最初の目標を選ぶ',()=>renderWelcome(true,true),'flight-start'),
+   h('p',{class:'flight-note'},'記録はこの端末のブラウザに保存されます。'),
+   h('details',{},h('summary',{},'成長指数と記録について'),
+    h('p',{},'成長指数は努力を見える形にした象徴的な数値です。能力を測ったり、採点したりするものではありません。'),
+    h('p',{},'データ消去や端末故障に備えてバックアップしてください。個人情報や日記は無理に共有しないでください。')));
+ }
+ root.replaceChildren(h('main',{class:'boarding airport'},scene,body));
+ if(focus){window.scrollTo(0,0);title.focus({preventScroll:true});}
+}
 const milestones=[
  [3,'NICE START!','いいスタートだね！！|続けられそ？|ここで終わっちゃったら、|まじウケるｗｗ'],
  [7,'GOOD JOB!!','最初の7日間、よく頑張った！！|勝負はここからだよ！！|一緒に頑張ろうぜー！！'],
@@ -494,7 +520,7 @@ function renderSettings(main){
    return item;
   };
   main.append(h('div',{class:'setting-tiles'},['theme','data','install','growth'].map(row)),h('div',{class:'settings-group'},row('reset')),
-   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.13.0 ／ データ形式 v1')));
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.14.0 ／ データ形式 v1')));
   return;
  }
  const title=main.querySelector('h1');
