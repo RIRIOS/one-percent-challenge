@@ -30,6 +30,8 @@ function daylight(hour=new Date().getHours()){
  return hour<5||hour>=19?'night':hour<10?'morning':hour<16?'day':'sunset';
 }
 function refreshScene(){
+ const report=dialog.querySelector('.week-report .scene');
+ if(report&&report.dataset.time!==daylight())report.dataset.time=daylight();
  const scene=root.querySelector('.forest .scene,.journey-home,.boarding .scene');
  if(scene && scene.dataset.time!==daylight())scene.dataset.time=daylight();
 }
@@ -383,7 +385,70 @@ function editorHeader(){
  dialog.scrollTop=0;
 }
 function cancelRecord(r){confirmAction('記録を取り消す','この記録を削除します。この日の最後の達成記録なら、成長指数も再計算されます。訂正であり、罰ではありません。',()=>commit(s=>removeRecord(s,r.id),'記録を取り消しました。'),'取り消す');}
-function dayRecords(date){const picker=field('日付を選ぶ','selectedDate','date',date,{min:state.meta.startDate,max:day});picker.querySelector('input').addEventListener('change',e=>{if(e.target.checkValidity()&&e.target.value)dayRecords(e.target.value);});const rows=[];for(const c of state.challenges){const r=state.records.find(r=>r.challengeId===c.id&&r.localDate===date);if(r||allowedDate(state,c,date,day)){rows.push(card(h('h3',{},r?.challengeSnapshot.name||c.name),h('p',{},r?(r.completed?'達成・保存済み':'実績を保存済み'):'記録なし'),button(r?'記録を編集':'記録を追加',()=>editRecord(c,date,r),'primary')));}}showDialog('日別の記録',picker,...(rows.length?rows:[h('p',{class:'empty'},'この日に活動中の目標はありません。')]));}
+function dayRecords(date){weekReport(date);}
+function history(c){weekReport(day,c,true);}
+function weekReport(date,goal=state.challenges[0],individual=false){
+ const start=addDays(date,-((weekday(date)+6)%7)),end=addDays(start,6),min=state.meta.startDate;
+ const label=d=>Number(d.slice(5,7))+'月'+Number(d.slice(8))+'日';
+ const dow=d=>'日月火水木金土'[weekday(d)];
+ const shift=(d,c=goal,single=individual)=>weekReport(d<min?min:d>day?day:d,c,single);
+ const records=state.records.filter(r=>!individual||r.challengeId===goal.id);
+ const week=records.filter(r=>r.localDate>=start&&r.localDate<=end).sort((a,b)=>b.localDate.localeCompare(a.localDate));
+ const done=new Set(achievedDates(week)),byId=new Map(week.filter(r=>r.localDate===date).map(r=>[r.challengeId,r]));
+ const tasks=state.challenges.filter(c=>byId.has(c.id)||allowedDate(state,c,date,day));
+ const panel=h('div',{class:'week-report airport'});
+ const hero=h('div',{class:'scene','data-time':daylight()},h('div',{class:'flight-brand'},h('b',{},'1%'),' CHALLENGE'));
+ const body=h('div',{class:'week-body'});
+ const tab=(name,on,path)=>button([drawing(icon(path,18)),name],()=>shift(date,goal,on),'',{'aria-pressed':String(on===individual),disabled:on&&!goal});
+ const nav=h('div',{class:'week-tabs'},tab('日別の記録',false,'M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7M8 15H10'),tab('個別履歴',true,'M3 11A9 9 0 1 1 6 19M3 5V11H9M12 7V12L15 14'));
+ const arrow=n=>{
+  const list=state.challenges,index=list.indexOf(goal);
+  return button(drawing(icon(n<0?'M15 5L8 12L15 19':'M9 5L16 12L9 19')),()=>individual?shift(date,list[(index+n+list.length)%list.length]):shift(addDays(date,n)),'',{'aria-label':(n<0?'前の':'次の')+(individual?'目標':'日付'),disabled:individual?list.length<2:date===(n<0?min:day)});
+ };
+ const pivot=h('div',{class:'week-pivot'},arrow(-1),h('h3',{},individual?goal.name:label(date)+'（'+dow(date)+'）'),arrow(1));
+ const picker=h('input',{type:'date',id:'selectedDate',min,max:day,value:date,'aria-label':'日付を選ぶ',onChange:e=>{if(e.target.value&&e.target.checkValidity())shift(e.target.value);}});
+ const range=h('div',{class:'week-range'},button('前週',()=>shift(addDays(date,-7)),'',{disabled:start<=min}),picker,button('翌週',()=>shift(addDays(date,7)),'',{disabled:end>=day}));
+ const strip=h('div',{class:'week-strip'},dateRange(start,end).map(d=>button([h('small',{},dow(d)),h('strong',{},Number(d.slice(8))),h('i',{})],()=>shift(d,goal,false),done.has(d)?'hit':'',{'aria-label':d+(done.has(d)?' 達成':'')+' 日別の記録','aria-pressed':String(d===date),disabled:d<min||d>day})));
+ const totals=individual?Object.entries(stats(week,goal.id,date).units).map(([u,n])=>'計'+n.toLocaleString('ja-JP')+u):[];
+ const summary=individual?[done.size+'日達成',...totals].join(' ・ '):tasks.filter(c=>byId.get(c.id)?.completed).length+' / '+tasks.length+' 達成';
+ body.append(nav,pivot,range,strip,h('div',{class:'week-stats'},h('span',{},individual?label(start)+'〜'+label(end):'この日の目標'),h('b',{},summary)));
+ const row=(c,d,r)=>{
+  const snap=r?.challengeSnapshot||c;
+  const amount=r?.numericValue!=null?r.numericValue+' '+snap.unit+' ・ ':'';
+  const status=!r?'未記録':r.completed?'達成済み':'実績を保存済み';
+  const line=individual?[r.title,r.text,snap.name!==c.name?snap.name:''].filter(Boolean).join(' ／ '):'';
+  const lead=individual?h('span',{class:'week-stamp'},d.slice(5).replace('-','/'),h('small',{},dow(d))):drawing(sprite(taskArt(snap)));
+  const info=h('span',{class:'week-info'},h('strong',{},individual?amount+status:snap.name),h('small',{},individual?line||'メモなし':amount+status));
+  const act=h('span',{class:'week-act'},drawing(icon(r?'M4 16L16 4Q18 2 21 6L8 19L3 20ZM14 6L18 10':'M12 4V20M4 12H20',18)));
+  return button([lead,info,act],()=>editRecord(c,d,r),'week-row'+(r?'':' add'),{'aria-label':d+' '+snap.name+' '+amount+status+' '+(r?'記録を編集':'記録を追加')});
+ };
+ if(individual){
+  const older=records.filter(r=>r.localDate<start).sort((a,b)=>b.localDate.localeCompare(a.localDate));
+  body.append(...week.map(r=>row(goal,r.localDate,r)));
+  if(!week.length)body.append(h('p',{class:'empty'},'この週の記録はありません。'));
+  if(older.length){
+   let offset=0;
+   const more=button('以前の記録を見る（'+older.length+'件）',()=>{
+    for(const r of older.slice(offset,offset+10)){
+     if(!offset||older[offset-1].localDate.slice(0,7)!==r.localDate.slice(0,7))more.before(h('h4',{},r.localDate.slice(0,7).replace('-','年')+'月'));
+     more.before(row(goal,r.localDate,r));offset++;
+    }
+    if(offset===older.length)more.remove();else more.textContent='以前の記録を見る（残り'+(older.length-offset)+'件）';
+   },'week-more');
+   body.append(more);
+  }
+ }else{
+  for(const c of tasks)body.append(row(c,date,byId.get(c.id)));
+  if(!tasks.length)body.append(h('p',{class:'empty'},'この日に活動中の目標はありません。'));
+ }
+ strip.after(h('small',{class:'week-key'},individual?'● この目標を達成した日':'● 達成した日'));
+ panel.append(hero,body);
+ const active=dialog.contains(document.activeElement)?document.activeElement.getAttribute('aria-label')||document.activeElement.textContent:null;
+ showDialog(individual?'個別履歴':'日別の記録',panel);
+ dialog.querySelector('.dialoghead button').setAttribute('aria-label','閉じる');
+ dialog.scrollTop=0;
+ if(active)Array.from(body.querySelectorAll('button,input')).find(el=>(el.getAttribute('aria-label')||el.textContent)===active)?.focus({preventScroll:true});
+}
 function renderGrowth(main){const dates=achievedDates(state.records),data=series(state.records,state.meta.startDate,day);
  main.append(journey(dates.length));
  const plot=card(h('p',{class:'muted'},`${state.meta.startDate} 〜 ${day} ／ ${dates.length}達成日`));const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 180');svg.setAttribute('class','chart');svg.setAttribute('role','img');svg.setAttribute('aria-label',`成長指数の推移。開始100%、現在${formatGrowth(growth(state.records))}。未達成日は横ばい。`);
@@ -405,7 +470,6 @@ function summaryCard(c,openDiary){
   h('div',{class:'result-stats'},metric('累計達成',st.days),metric('直近7日',st.week),metric('今月',st.month)),
   totals.length?h('div',{class:'result-bottom'},'合計 '+totals.join(' ・ ')):null,open);
 }
-function history(c){const rows=state.records.filter(r=>r.challengeId===c.id).sort((a,b)=>b.localDate.localeCompare(a.localDate));showDialog('個別履歴',h('h3',{},c.name),h('p',{class:'muted'},'数値は各日の実績を新しい順に表示します。単位が異なる実績は合算しません。'),...(rows.length?rows.map(recordCard):[h('p',{},'まだ記録はありません。')]));}
 function recordCard(r){return card(h('div',{class:'row between'},h('small',{},r.localDate),h('span',{class:'badge'},r.completed?'達成':'実績')),h('h3',{},r.title||r.challengeSnapshot.name),h('small',{},`${r.challengeSnapshot.category} ／ ${r.challengeSnapshot.name}`),r.numericValue!==null?h('p',{class:'metric'},`${r.numericValue} ${r.challengeSnapshot.unit}`):null,r.text?h('p',{class:'output'},r.text):null,button('詳細・編集',()=>editRecord(state.challenges.find(c=>c.id===r.challengeId),r.localDate,r)));}
 function renderCollection(main){
  const summaries=h('div',{'aria-label':'目標別の記録'},state.challenges.map(c=>summaryCard(c,openDiary)));
@@ -520,7 +584,7 @@ function renderSettings(main){
    return item;
   };
   main.append(h('div',{class:'setting-tiles'},['theme','data','install','growth'].map(row)),h('div',{class:'settings-group'},row('reset')),
-   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.14.0 ／ データ形式 v1')));
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.15.0 ／ データ形式 v1')));
   return;
  }
  const title=main.querySelector('h1');
