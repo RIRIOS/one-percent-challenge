@@ -9,7 +9,13 @@ let state,revision=0,page='home',day=today(),month=day.slice(0,7),busy=false,not
 const root=document.querySelector('#app'),dialog=document.querySelector('#dialog');
 const statusNames={active:'進行中',paused:'一時停止',graduated:'卒業',ended:'終了'};
 const typeNames={check:'チェック',number:'数値',text:'テキスト'};
-const templates=[{name:'本を1ページ読む',category:'読書',type:'check',description:'本を1ページ読む'},{name:'3分だけ体を動かす',category:'運動',type:'number',unit:'分',targetValue:3,description:'3分以上体を動かす'},{name:'疑問を1つ調べる',category:'知識',type:'text',description:'気になったことを調べ、一言残す'}];
+// Keep the old preset independent of the current starter order.
+const legacyExerciseDescription='3分以上体を動かす';
+const templates=[
+ {name:'本を3ページ読む',category:'読書',type:'check'},
+ {name:'疑問を1つ調べる',category:'知識',type:'text',description:'気になったことを調べ、一言残す'},
+ {name:'英単語を2つ覚える',category:'学習',type:'number',unit:'語',targetValue:2}
+];
 function notify(msg){clearTimeout(noticeTimer);document.querySelector('#notice').textContent=msg;noticeTimer=setTimeout(()=>document.querySelector('#notice').textContent='',2300);}
 function errorBox(parent,error){let box=parent.querySelector('.error');if(!box){box=h('p',{class:'error',role:'alert'});parent.prepend(box);}box.textContent=error.message||String(error);}
 async function commit(fn,message){if(busy)throw new Error('保存中です。少し待ってから再試行してください。');busy=true;try{const next=structuredClone(state);fn(next);next.meta.updatedAt=new Date().toISOString();const rev=await writeDB(next,revision);state=next;revision=rev;render();if(message)notify(message);}finally{busy=false;}}
@@ -106,7 +112,7 @@ function renderWelcome(choose=false,focus=false){
    pick.append(h('span',{'aria-hidden':true},'›'));
    body.append(pick);
   }
-  body.append(button('自分で目標を作る',()=>editChallenge(),'custom-goal'),button('戻る',()=>renderWelcome(false,true),'flight-back'));
+  body.append(button('目標を追加',()=>editChallenge(),'custom-goal',{'aria-label':'目標を追加'}),button('戻る',()=>renderWelcome(false,true),'flight-back'));
  }else{
   const ticket=h('div',{class:'boarding-pass'},h('strong',{},'BOARDING PASS'),
    h('div',{class:'flight-route'},'日本',h('span',{'aria-hidden':true},h('i',{},'✈︎')),'世界一周'),
@@ -270,7 +276,7 @@ function renderHome(main){
  for(const c of active){
   const r=rows.get(c.id),snap=r?.challengeSnapshot||c;
   const details=[snap.type==='number'?((r?.numericValue??0)+' / ')+snap.targetValue+snap.unit:'',
-   snap.description!==c.name&&!(snap.description===templates[1].description&&snap.category==='運動')?snap.description:'',c.cue,c.scheduleDays.length&&!c.scheduleDays.includes(weekday(day))?'予定外':'',r&&!r.completed?'実績を保存済み':''].filter(Boolean);
+   snap.description!==c.name&&!(snap.description===legacyExerciseDescription&&snap.category==='運動')?snap.description:'',c.cue,c.scheduleDays.length&&!c.scheduleDays.includes(weekday(day))?'予定外':'',r&&!r.completed?'実績を保存済み':''].filter(Boolean);
   const action=button('',async()=>{
    if(r||c.type!=='check'){editRecord(c,day,r);return}
    try{await recordStep({challengeId:c.id,localDate:day,confirmed:true,numericValue:null,text:'',title:''})}
@@ -285,7 +291,7 @@ function renderHome(main){
 function editChallenge(existing=null,template={}) {
  const c=existing||{name:'',category:'その他',description:'',type:'check',targetValue:null,unit:'',outputRequired:false,scheduleDays:[0,1,2,3,4,5,6],cue:'',...template};
  const methods=[
-  ['check','チェック','できたらチェック','例　本を1ページ読む','M4 12L10 18L20 6'],
+  ['check','チェック','できたらチェック','例　本を3ページ読む','M4 12L10 18L20 6'],
   ['number','数字','数字で残す','例　3分だけ体を動かす','M5 20V10M12 20V4M19 20V14'],
   ['text','文章','文章で残す','例　疑問を1つ調べる','M4 20L9 19L21 7L17 3L5 15ZM14 6L18 10']
  ];
@@ -305,7 +311,7 @@ function editChallenge(existing=null,template={}) {
  const numberFields=h('div',{class:'goal-numbers'},field('目標の数値','targetValue','number',c.targetValue??'',{required:true,step:'any',inputmode:'decimal',placeholder:'例 3'}),field('単位','unit','text',c.unit,{required:true,maxlength:2000,placeholder:'例 分'}));
  const category=select('カテゴリ','category',[['その他','指定なし（その他）'],...categories.filter(x=>x!=='その他').map(x=>[x,x])],c.category);
  // The original starter preset stored a redundant fixed three-minute description.
- const initialDescription=c.description===templates[1].description&&c.category==='運動'?'':c.description;
+ const initialDescription=c.description===legacyExerciseDescription&&c.category==='運動'?'':c.description;
  const extra=h('details',{},h('summary',{},'詳細設定'),category,
   field('達成条件','description','text',initialDescription,{maxlength:2000}),
   field('行動のきっかけ（任意・通知は届きません）','cue','text',c.cue,{maxlength:2000}),
@@ -351,7 +357,7 @@ function editRecord(c,date=day,record=null){
  const goal=h('div',{class:'record-goal'},drawing(sprite(taskArt(snap))),
   h('div',{},h('div',{class:'record-kicker'},'DAILY QUEST'),h('h3',{},snap.name),
    condition&&h('small',{},condition),
-   !(numeric&&snap.description===templates[1].description&&snap.category==='運動')&&snap.description&&snap.description!==snap.name&&!(numeric&&snap.description===snap.name.replace(snap.unit,snap.unit+'以上'))&&h('small',{},snap.description)));
+   !(numeric&&snap.description===legacyExerciseDescription&&snap.category==='運動')&&snap.description&&snap.description!==snap.name&&!(numeric&&snap.description===snap.name.replace(snap.unit,snap.unit+'以上'))&&h('small',{},snap.description)));
  const hero=h('section',{class:'record-hero'},goal);
  const dateField=field('記録日','localDate','date',record?.localDate||date,{required:true,min:state.meta.startDate,max:day});
  dateField.className='record-date';
@@ -624,7 +630,7 @@ function renderSettings(main){
    return item;
   };
   main.append(h('div',{class:'setting-tiles'},['theme','data','install','growth'].map(row)),h('div',{class:'settings-group'},row('reset')),
-   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.15.2 ／ データ形式 v1')));
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.15.3 ／ データ形式 v1')));
   return;
  }
  const title=main.querySelector('h1');
