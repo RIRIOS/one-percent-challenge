@@ -1,5 +1,5 @@
 const PREFIX='one-percent-'+encodeURIComponent(new URL(self.registration.scope).pathname)+'-';
-const CACHE=PREFIX+'v0.15.3-1';
+const CACHE=PREFIX+'v0.15.4-1';
 const ASSETS=['./','./index.html','./styles.css','./japan.jpg','./dawn.webp','./noon.webp','./dusk.webp','./night.webp','./lookout.webp','./fuji.webp','./cabin.webp','./ropeway-morning.jpg','./ropeway-day.jpg','./ropeway-sunset.jpg','./ropeway-night.jpg','./airport-morning.jpg','./airport-day.jpg','./airport-sunset.jpg','./airport-night.jpg','./app.js','./journey.js','./modules/dates.js','./modules/growth.js','./modules/records.js','./modules/backup.js','./modules/db.js','./modules/ui.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS))));
 // No skipWaiting: a new version activates after existing tabs close, preserving input.

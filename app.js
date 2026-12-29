@@ -13,7 +13,7 @@ const typeNames={check:'チェック',number:'数値',text:'テキスト'};
 const legacyExerciseDescription='3分以上体を動かす';
 const templates=[
  {name:'本を3ページ読む',category:'読書',type:'check'},
- {name:'疑問を1つ調べる',category:'知識',type:'text',description:'気になったことを調べ、一言残す'},
+ {name:'疑問を1つ調べる',category:'知識',type:'text',description:'気になったことを調べ、1言残す'},
  {name:'英単語を2つ覚える',category:'学習',type:'number',unit:'語',targetValue:2}
 ];
 function notify(msg){clearTimeout(noticeTimer);document.querySelector('#notice').textContent=msg;noticeTimer=setTimeout(()=>document.querySelector('#notice').textContent='',2300);}
@@ -91,7 +91,7 @@ function decorate(shell,index,header){
 function render(){document.documentElement.dataset.theme=state.meta.theme;if(!state.meta.onboarded){renderWelcome();return;}
  const index=button('',()=>go('growth'),'index'+(['home','collection','goals','settings'].includes(page)?' home-index':''),{'aria-label':`成長指数 ${formatGrowth(growth(state.records))}。成長画面を開く`});index.append(h('span',{},'成長指数'),h('strong',{},formatGrowth(growth(state.records))));
  const header=h('header',{class:'header'},h('div',{class:'brand'},h('span',{},'1% CHALLENGE'),button('設定',()=>go('settings'))),index);
- const main=h('main',{},page==='growth'?null:h('h1',{tabindex:'-1'},{home:'今日の小さな一歩',collection:'成果',goals:'目標',settings:'設定'}[page]));
+ const main=h('main',{},page==='growth'?null:h('h1',{tabindex:'-1'},{home:'今日の小さな1歩',collection:'成果',goals:'目標',settings:'設定'}[page]));
  ({home:renderHome,growth:renderGrowth,collection:renderCollection,goals:renderGoals,settings:renderSettings}[page])(main);
  root.replaceChildren(h('div',{class:'shell'},header,main,h('nav',{class:'tabs','aria-label':'メインメニュー'},[['home','ホーム'],['growth','成長'],['collection','成果'],['goals','目標']].map(([key,label])=>button(label,()=>go(key),'',{'aria-current':page===key?'page':null})))));
  decorate(root.firstElementChild,index,header);
@@ -102,7 +102,7 @@ function render(){document.documentElement.dataset.theme=state.meta.theme;if(!st
 }
 function renderWelcome(choose=false,focus=false){
  const scene=h('div',{class:'scene','data-time':daylight()},h('div',{class:'flight-brand'},h('b',{},'1%'),' CHALLENGE'));
- const title=h('h1',{tabindex:'-1'},choose?'最初の目標を選ぼう':'小さな一歩で、世界一周。');
+ const title=h('h1',{tabindex:'-1'},choose?'最初の目標を選ぼう':'小さな1歩で、世界1周。');
  const body=h('div',{class:'departure'});
  if(choose){
   body.append(h('strong',{},'FIRST QUEST'),title);
@@ -115,14 +115,11 @@ function renderWelcome(choose=false,focus=false){
   body.append(button('目標を追加',()=>editChallenge(),'custom-goal',{'aria-label':'目標を追加'}),button('戻る',()=>renderWelcome(false,true),'flight-back'));
  }else{
   const ticket=h('div',{class:'boarding-pass'},h('strong',{},'BOARDING PASS'),
-   h('div',{class:'flight-route'},'日本',h('span',{'aria-hidden':true},h('i',{},'✈︎')),'世界一周'),
+   h('div',{class:'flight-route'},'日本',h('span',{'aria-hidden':true},h('i',{},'✈︎')),'世界1周'),
    h('div',{class:'flight-days'},'累計365日達成の旅'));
   body.append(title,h('p',{},'その日最初の達成で、成長指数が1%アップ。',h('br'),'休んだ日も、積み重ねは減りません。'),
    ticket,button('最初の目標を選ぶ',()=>renderWelcome(true,true),'flight-start'),
-   h('p',{class:'flight-note'},'記録はこの端末のブラウザに保存されます。'),
-   h('details',{},h('summary',{},'成長指数と記録について'),
-    h('p',{},'成長指数は努力を見える形にした象徴的な数値です。能力を測ったり、採点したりするものではありません。'),
-    h('p',{},'データ消去や端末故障に備えてバックアップしてください。個人情報や日記は無理に共有しないでください。')));
+   h('p',{class:'flight-note'},'記録はこの端末のブラウザに保存されます。'));
  }
  root.replaceChildren(h('main',{class:'boarding airport'},scene,body));
  if(focus){window.scrollTo(0,0);title.focus({preventScroll:true});}
@@ -403,9 +400,9 @@ function editRecord(c,date=day,record=null){
   input.addEventListener('input',update);update();
  }else action(true);
  if(snap.type==='text')form.append(field('タイトル（任意）','title','text',record?.title||'',{maxlength:300}));
- form.append(field('成果メモ','text','textarea',record?.text||'',{maxlength:100000,placeholder:'何でもOK!! 短い一言や感想、今の気持ち。何でもOK!!'}),h('p',{class:'error',role:'alert'}),submit);
+ form.append(field('成果メモ','text','textarea',record?.text||'',{maxlength:100000,placeholder:'何でもOK!! 短い1言や感想、今の気持ち。何でもOK!!'}),h('p',{class:'error',role:'alert'}),submit);
  if(record)form.append(button('この記録を取消',()=>cancelRecord(record),'record-cancel'));
- form.addEventListener('submit',async e=>{e.preventDefault();if(!checkDate())return;const f=new FormData(form);const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await recordStep({challengeId:c.id,originalId:record?.id,localDate:f.get('localDate'),confirmed:snap.type!=='number',numericValue:snap.type==='number'?Number(f.get('numericValue')):null,text:f.get('text'),title:f.get('title')||''});dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});showDialog(record?'記録を編集':'一歩を記録',form);
+ form.addEventListener('submit',async e=>{e.preventDefault();if(!checkDate())return;const f=new FormData(form);const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await recordStep({challengeId:c.id,originalId:record?.id,localDate:f.get('localDate'),confirmed:snap.type!=='number',numericValue:snap.type==='number'?Number(f.get('numericValue')):null,text:f.get('text'),title:f.get('title')||''});dialog.close();}catch(err){errorBox(form,err);}finally{submit.disabled=false;}});showDialog(record?'記録を編集':'1歩を記録',form);
  editorHeader();
 }
 function editorHeader(){
@@ -630,7 +627,7 @@ function renderSettings(main){
    return item;
   };
   main.append(h('div',{class:'setting-tiles'},['theme','data','install','growth'].map(row)),h('div',{class:'settings-group'},row('reset')),
-   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.15.3 ／ データ形式 v1')));
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.15.4 ／ データ形式 v1')));
   return;
  }
  const title=main.querySelector('h1');

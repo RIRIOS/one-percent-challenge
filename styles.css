@@ -330,9 +330,6 @@ main.boarding{--pine:#071f1c;--accent:#bbfa83;max-width:560px;margin:auto;min-he
 .departure .flight-start{min-height:56px;color:#102917;background:var(--accent);border:none;box-shadow:0 4px #639d49;font-size:1.06rem}
 .flight-start:after{content:"　→"}
 .departure .flight-note{font-size:.76rem;margin:19px 0 0}
-.departure details{background:none;border:0;padding:0;margin:0;color:#c1d8d1;font-size:.8rem}
-.departure summary{padding:12px 0;cursor:pointer}
-.departure details p{text-align:left}
 .departure .pick{display:flex;align-items:center;gap:12px;background:#143a34;border-color:#31534c;min-height:62px;margin:10px 0;text-align:left}
 .pick .art{width:35px;height:35px}
 .departure .pick span{margin-left:auto;color:var(--accent);font:26px Arial}

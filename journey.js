@@ -4,7 +4,7 @@ const flagFor=cc=>Array.from(cc,ch=>String.fromCodePoint(ch.charCodeAt(0)+127397
 const mainLanguage=new Set('GB AU MX AR CL UY JP SE ET'.split(' '));
 const several=new Set('SG CA CH BE NZ IN LK ZA KE FI FJ CY IE PH PK MA DZ BA CM UG RW ZW BO PE PG WS KG MK NO KZ TZ'.split(' '));
 function labelFor(d){
- return mainLanguage.has(d.cc)?'主な言語':several.has(d.cc)?'公用語の一つ':'公用語';
+ return mainLanguage.has(d.cc)?'主な言語':several.has(d.cc)?'公用語の1つ':'公用語';
 }
 export function journey(count){
  const limit=Math.min(365,count);
@@ -26,7 +26,7 @@ export function journey(count){
  const caption=h('b');
  const mapView=h('div',{class:'route-view'},route,h('label',{class:'trip-toggle'},overview,'東京からの全ルート'),caption);
  const albumView=h('div',{class:'album-view'},select,grid);
- const section=h('section',{class:'trip','aria-label':'世界一周'},
+ const section=h('section',{class:'trip','aria-label':'世界1周'},
   h('h1',{class:'sr',tabindex:'-1'},'WORLD JOURNEY'),hero,panel,mapView,albumView,info,nav);
  let mode='scene';
  function visit(n){
@@ -45,7 +45,7 @@ export function journey(count){
   if(mode==='map'){
    map(route,day-1,overview.checked);
    title.textContent=overview.checked?'東京からの航路':day>8?'直近の航路':'旅の航路';
-   caption.textContent=!day?'東京から出発':day===365?'東京に帰着　世界一周！':day+'日目　東京に戻るまであと'+(365-day)+'日';
+   caption.textContent=!day?'東京から出発':day===365?'東京に帰着　世界1周！':day+'日目　東京に戻るまであと'+(365-day)+'日';
   }else{
    draw(i,photo);map(preview,day-1,false,true);
   }
