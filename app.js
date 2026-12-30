@@ -102,7 +102,7 @@ function render(){document.documentElement.dataset.theme=state.meta.theme;if(!st
 }
 function renderWelcome(choose=false,focus=false){
  const scene=h('div',{class:'scene','data-time':daylight()},h('div',{class:'flight-brand'},h('b',{},'1%'),' CHALLENGE'));
- const title=h('h1',{tabindex:'-1'},choose?'最初の目標を選ぼう':'小さな1歩で、世界1周。');
+ const title=h('h1',{tabindex:'-1'},choose?'最初の目標を選ぼう':['毎日の小さな1歩で、',h('span',{style:'display:inline-block'},'世界1周。')]);
  const body=h('div',{class:'departure'});
  if(choose){
   body.append(h('strong',{},'FIRST QUEST'),title);
@@ -627,7 +627,7 @@ function renderSettings(main){
    return item;
   };
   main.append(h('div',{class:'setting-tiles'},['theme','data','install','growth'].map(row)),h('div',{class:'settings-group'},row('reset')),
-   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.15.5 ／ データ形式 v1')));
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.15.6 ／ データ形式 v1')));
   return;
  }
  const title=main.querySelector('h1');
