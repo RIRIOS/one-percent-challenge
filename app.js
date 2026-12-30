@@ -267,6 +267,44 @@ function celebrateRecord(first,milestone,result){
   dot.animate([{transform:'translate(0,0)'},{transform:'translate('+Math.cos(i*2.4)*122+'px,'+Math.sin(i*2.4)*68+'px)',opacity:0}],{duration:660,easing:'ease-out'}).onfinish=()=>dot.remove();
  }
 }
+function slideAction(label,description,activate){
+ const knob=h('span',{class:'slide-knob','aria-hidden':'true'},'→');
+ const caption=h('span',{class:'slide-label'},label);
+ const control=button('',event=>{
+  // Native keyboard and screen reader activation has no pointer click count.
+  if(event.detail===0&&!drag)activate();
+ },'quest-slide',{'aria-label':'今日の記録：'+label,'aria-describedby':description});
+ control.append(knob,caption);
+ let drag=null;
+ function reset(){
+  drag=null;
+  control.style.removeProperty('--offset');
+  caption.style.removeProperty('opacity');
+ }
+ function move(e){
+  if(e.pointerId!==drag?.id)return;
+  const dx=e.clientX-drag.x,dy=Math.abs(e.clientY-drag.y);
+  if(dy>14&&dy>Math.abs(dx)){reset();return}
+  drag.distance=Math.max(0,Math.min(dx,drag.max));
+  control.style.setProperty('--offset',drag.distance+'px');
+  caption.style.opacity=Math.max(0,1-4*drag.distance/drag.max);
+ }
+ control.onpointerdown=e=>{
+  if(busy||drag||!e.isPrimary||e.button!==0||e.clientX>knob.getBoundingClientRect().right+8)return;
+  control.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,max:Math.max(1,control.clientWidth-knob.offsetWidth-8),distance:0};
+ };
+ control.onpointermove=move;
+ control.onpointerup=e=>{
+  move(e);
+  if(e.pointerId!==drag?.id)return;
+  const complete=drag.distance>=drag.max*.78&&Math.abs(e.clientY-drag.y)<control.clientHeight;
+  reset();
+  if(complete&&!busy)activate();
+ };
+ control.onpointercancel=control.onlostpointercapture=e=>{if(e.pointerId===drag?.id)reset()};
+ return control;
+}
 function renderHome(main){
  const active=state.challenges.filter(c=>c.status==='active');
  const rows=new Map(state.records.filter(r=>r.localDate===day).map(r=>[r.challengeId,r]));
@@ -277,13 +315,16 @@ function renderHome(main){
   const r=rows.get(c.id),snap=r?.challengeSnapshot||c;
   const details=[snap.type==='number'?((r?.numericValue??0)+' / ')+snap.targetValue+snap.unit:'',
    snap.description!==c.name&&!(snap.description===legacyExerciseDescription&&snap.category==='運動')?snap.description:'',c.cue,c.scheduleDays.length&&!c.scheduleDays.includes(weekday(day))?'予定外':'',r&&!r.completed?'実績を保存済み':''].filter(Boolean);
-  const action=button('',async()=>{
+  const id='goal-'+active.indexOf(c);
+  const title=h('h2',{id},c.name,r?.completed?h('span',{class:'sr'},' 達成済み'):null);
+  const record=async()=>{
    if(r||c.type!=='check'){editRecord(c,day,r);return}
    try{await recordStep({challengeId:c.id,localDate:day,confirmed:true,numericValue:null,text:'',title:''})}
    catch(e){notify(e.message)}
-  },'quest-action',{'aria-label':r?'記録を編集':'今日の記録','aria-describedby':'goal-'+active.indexOf(c)});
-  const title=h('h2',{id:'goal-'+active.indexOf(c)},c.name,r?.completed?h('span',{class:'sr'},' 達成済み'):null);
-  action.append(h('span',{class:'tick','aria-hidden':'true'},r?.completed?'✓':r?'…':'＋'));
+  };
+  const label=c.type==='check'?'スライドして達成':c.type==='number'?'スライドして数値を入力':'スライドして記録';
+  const action=r?button('',record,'quest-action',{'aria-label':'記録を編集','aria-describedby':id}):slideAction(label,id,record);
+  if(r)action.append(h('span',{class:'tick','aria-hidden':'true'},r.completed?'✓':'…'));
   main.append(h('section',{class:'card quest'+(r?.completed?' cleared':''),'data-id':c.id},
    drawing(sprite(taskArt(c))),h('div',{},title,h('small',{},r?.completed?'達成済み':details.join(' · ')||'今日の記録')),action));
  }
@@ -630,7 +671,7 @@ function renderSettings(main){
    return item;
   };
   main.append(h('div',{class:'setting-tiles'},['theme','data','install','growth'].map(row)),h('div',{class:'settings-group'},row('reset')),
-   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.15.7 ／ データ形式 v1')));
+   h('div',{class:'settings-info'},h('div',{id:'offlineStatus'},navigator.serviceWorker?.controller?'オフライン対応が有効です。':'オフラインの準備中、またはこの環境では利用できません。'),h('div',{},'1% CHALLENGE v0.15.8 ／ データ形式 v1')));
   return;
  }
  const title=main.querySelector('h1');
